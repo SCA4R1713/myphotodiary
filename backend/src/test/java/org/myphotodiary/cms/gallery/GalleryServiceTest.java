@@ -119,6 +119,56 @@ class GalleryServiceTest {
 	}
 
 	@Test
+	void coverSelectionFiltersGroupsBeforeChoosingAnAlbum() throws IOException {
+		String group = "private-" + System.nanoTime();
+		userService.addRoleAssignment("gallery-test-admin", new CreateRoleAssignmentRequest(group, "ADMIN"));
+		var restricted = galleryService.createDirectory(auth, new CreateDirectoryRequest("2026/08/A-" + System.nanoTime(), group));
+		var hidden = galleryService.uploadImage(auth, restricted.id(), jpegFile("hidden.jpg"));
+		var visible = galleryService.uploadImage(auth, directoryId, jpegFile("visible.jpg"));
+		userService.createUser(new CreateUserRequest("cover-reader", "Reader", "x", "public", "READER"));
+		var reader = new UsernamePasswordAuthenticationToken("cover-reader", null);
+		assertThat(galleryService.directoryCovers(reader, "2026/08")).doesNotContainKey(restricted.path());
+		assertThat(galleryService.directoryCovers(reader, "2026")).containsEntry("2026/08", visible.gridUrl());
+		assertThatThrownBy(() -> galleryService.requireReadableImage(reader, hidden.id())).isInstanceOf(AccessDeniedException.class);
+		var admin = new UsernamePasswordAuthenticationToken("global", null,
+				List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")));
+		assertThat(galleryService.directoryCovers(admin, "2026/08")).containsEntry(restricted.path(), hidden.gridUrl());
+	}
+
+	@Test
+	void coversRespectPermissionsRatingAndAlbumOrder() throws IOException {
+		String path = directoryRepository.findById(directoryId).orElseThrow().getPath();
+		var first = galleryService.uploadImage(auth, directoryId, jpegFile("a.jpg"));
+		var second = galleryService.uploadImage(auth, directoryId, jpegFile("b.jpg"));
+		galleryService.updateImage(auth, second.id(), new UpdateImageRequest(null, Image.GOOD, null));
+		String url = "/api/images/" + second.id() + "/grid";
+		assertThat(galleryService.directoryCovers(auth, "2026/08")).containsEntry(path, url);
+		assertThat(galleryService.directoryCovers(auth, "2026")).containsEntry("2026/08", url);
+		assertThat(galleryService.directoryCovers(auth, "")).containsEntry("2026", url);
+		assertThat(galleryService.directoryCovers(auth, "202_")).isEmpty();
+		var stranger = new UsernamePasswordAuthenticationToken("no-membership", null);
+		assertThat(galleryService.directoryCovers(stranger, "")).isEmpty();
+		galleryService.updateImage(auth, first.id(), new UpdateImageRequest(null, Image.GOOD, null));
+		Long winner = galleryService.listImages(auth, directoryId).getFirst().id();
+		assertThat(galleryService.directoryCovers(auth, "2026/08")).containsEntry(path, "/api/images/" + winner + "/grid");
+	}
+
+	@Test
+	void gridCacheRefreshesAfterRotationAndPreservesLegacyThumbnails() throws IOException {
+		var uploaded = galleryService.uploadImage(auth, directoryId, jpegFile("grid.jpg"));
+		String path = uploaded.directoryPath();
+		byte[] initial = storageService.gridPreview(path, uploaded.name());
+		assertThat(storageService.gridPreview(path, uploaded.name())).isSameAs(initial);
+		assertThat(ImageIO.read(new java.io.ByteArrayInputStream(initial)).getWidth()).isEqualTo(400);
+		galleryService.rotateImage(auth, uploaded.id());
+		byte[] rotated = storageService.gridPreview(path, uploaded.name());
+		assertThat(ImageIO.read(new java.io.ByteArrayInputStream(rotated)).getHeight()).isEqualTo(400);
+		try (InputStream thumb = storageService.readThumbnail(path, uploaded.name())) {
+			assertThat(ImageIO.read(thumb).getHeight()).isEqualTo(128);
+		}
+	}
+
+	@Test
 	void uploadImage_storesOriginalAndThumbnailAndPersistsRow() throws IOException {
 		ImageResponse uploaded = galleryService.uploadImage(auth, directoryId, jpegFile("sunset.jpg"));
 

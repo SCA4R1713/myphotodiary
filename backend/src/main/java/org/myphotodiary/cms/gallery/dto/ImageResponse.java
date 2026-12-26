@@ -37,6 +37,7 @@ public record ImageResponse(
 		// MediaType's own javadoc).
 		String mediaType,
 		String thumbnailUrl,
+		String gridUrl,
 		String webUrl,
 		String originalUrl,
 		String exportUrl,
@@ -72,6 +73,7 @@ public record ImageResponse(
 				image.getCaptureDate(),
 				image.getMediaType().name(),
 				base + "/thumbnail",
+				base + (image.getMediaType() == MediaType.VIDEO ? "/thumbnail" : "/grid"),
 				// Medium-resolution tier (legacy Configuration.webImgSize,
 				// ImageStorageService.readWeb) - the main viewer displays this
 				// instead of `originalUrl`, matching legacy's own mobile

@@ -24,7 +24,10 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -70,6 +73,13 @@ import net.coobird.thumbnailator.Thumbnails;
  */
 @Component
 public class ImageStorageService {
+
+	// Bound both JPEG storage and simultaneous decodes on small family servers.
+	private static final int GRID_CACHE_BYTES = 32 * 1024 * 1024;
+	private record GridKey(Path path, FileTime modified, long size, Object fileKey) {}
+	private final LinkedHashMap<GridKey, byte[]> gridCache = new LinkedHashMap<>(128, 0.75f, true);
+	private int gridBytes;
+	private final Object[] gridLocks = { new Object(), new Object() };
 
 	private static final int THUMBNAIL_SIZE = 128; // matches idx.css .focusThumb/.noFocusThumb width exactly
 	// Matches legacy Configuration.webImgSize exactly (util/Configuration.java)
@@ -416,6 +426,32 @@ public class ImageStorageService {
 			return Files.size(resolveExistingThumbnail(directoryPath, imageName));
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** On-demand mosaic tier. No writes or bulk regeneration of historical albums. */
+	public byte[] gridPreview(String directoryPath, String imageName) {
+		Path source = resolveExistingWeb(directoryPath, imageName);
+		synchronized (gridLocks[Math.floorMod(source.hashCode(), gridLocks.length)]) {
+			try {
+				BasicFileAttributes attrs = Files.readAttributes(source, BasicFileAttributes.class);
+				GridKey key = new GridKey(source, attrs.lastModifiedTime(), attrs.size(), attrs.fileKey());
+				synchronized (gridCache) {
+					byte[] cached = gridCache.get(key);
+					if (cached != null) return cached;
+				}
+				ByteArrayOutputStream output = new ByteArrayOutputStream();
+				Thumbnails.of(source.toFile()).size(400, 400).outputFormat("jpg").outputQuality(0.87).toOutputStream(output);
+				byte[] jpeg = output.toByteArray();
+				synchronized (gridCache) {
+					gridCache.put(key, jpeg);
+					gridBytes += jpeg.length;
+					while (gridBytes > GRID_CACHE_BYTES) gridBytes -= gridCache.pollFirstEntry().getValue().length;
+				}
+				return jpeg;
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
 		}
 	}
 

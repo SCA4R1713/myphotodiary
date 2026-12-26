@@ -66,7 +66,7 @@ export const galleryApi = {
 
 	createDirectory: (request) => apiFetch('/api/directories', { method: 'POST', body: request }),
 
-	listImages: (directoryId, signal) => apiFetch(`/api/directories/${directoryId}/images`, { signal }),
+	listImages: (directoryId) => apiFetch(`/api/directories/${directoryId}/images`),
 
 	async uploadImage(directoryId, file) {
 		const form = new FormData();

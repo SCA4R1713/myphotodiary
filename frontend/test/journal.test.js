@@ -214,48 +214,8 @@ test('the preview keeps a home button and stable navigation in every section', a
 	}
 });
 
-test('covers use the highest rated photo, preserving album order for ties', async () => {
-	const { bestPhoto } = await vite.ssrLoadModule('/src/gallery/folderCover.js');
-	const photos = [
-		{ rating: 3, mediaType: 'VIDEO', thumbnailUrl: '/video' },
-		{ rating: 3, thumbnailUrl: null },
-		{ rating: -1, thumbnailUrl: '/first' },
-		{ rating: 2, thumbnailUrl: '/winner' },
-		{ rating: 2, thumbnailUrl: '/second' },
-	];
-	assert.equal(bestPhoto(photos).thumbnailUrl, '/winner');
-	assert.equal(bestPhoto(photos.slice(0, 3)).thumbnailUrl, '/first');
-	assert.equal(bestPhoto(photos.slice(0, 2)), null);
-});
-
-test('year covers skip restricted albums, never index and stop at the first usable album', async () => {
-	const { folderCover } = await vite.ssrLoadModule('/src/gallery/folderCover.js');
-	const controller = new AbortController();
-	const paths = [];
-	const tree = {
-		listChildren: async path => path === '2023' ? [{ path: '2023/03' }] :
-			['A', 'B', 'C'].map(name => ({ path: '2023/03/' + name, indexed: true, imageCount: 2 })),
-		byPath: async path => {
-			paths.push(path);
-			if (path.endsWith('/A')) throw new Error('Forbidden');
-			return { id: 8 };
-		},
-	};
-	const gallery = { listImages: async id => id === 8 ? [image] : [] };
-	const load = () => folderCover({ path: '2023' }, controller.signal, tree, gallery);
-	assert.equal(await load(), '/thumb');
-	controller.abort();
-	assert.equal(await load(), null);
-	assert.deepEqual(paths, ['2023/03/A', '2023/03/B']);
-});
-
-test('empty cover searches have a fixed upper bound on directory scans', async () => {
-	const { folderCover } = await vite.ssrLoadModule('/src/gallery/folderCover.js');
-	let scans = 0;
-	const tree = { listChildren: async () => {
-		scans++;
-		return Array.from({ length: 20 }, (_, i) => ({ path: String(i) }));
-	} };
-	assert.equal(await folderCover({ path: '2023' }, new AbortController().signal, tree), null);
-	assert.ok(scans <= 8);
+test('grid requests the intermediate tier with a legacy thumbnail fallback', () => {
+	const grid = picture => renderToStaticMarkup(createElement(JournalGrid, { images: [picture] }));
+	assert.match(grid({ ...image, gridUrl: '/grid' }), /src="\/grid"/);
+	assert.match(grid(image), /src="\/thumb"/);
 });

@@ -18,6 +18,7 @@ package org.myphotodiary.cms.gallery;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,6 +26,20 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ImageRepository extends JpaRepository<Image, Long> {
+	// One scalar result per readable sequence, without loading photos or tags.
+	// Keep the tie-break identical to findSequenceInDisplayOrder.
+	@Query(value = """
+			select d.path, (select i.id from image i
+				where i.directory_id = d.id and i.media_type = 'IMAGE'
+				order by i.rating desc, i.capture_date asc nulls last, i.name asc, i.id asc
+				fetch first 1 row only)
+			from directory d
+			where d.path like :prefix escape '!' and (:admin = true or d.group_name in (:groups))
+			order by d.path
+			""", nativeQuery = true)
+	List<Object[]> findCoverCandidates(@Param("prefix") String prefix, @Param("admin") boolean admin,
+			@Param("groups") Set<String> groups);
+
 	// @EntityGraph added (31/08/2026, found live: entering a directory with
 	// many pictures took 10-20s in production) - `Image.attributes` is a
 	// plain (lazy-by-default) @ManyToMany with no fetch join here, so

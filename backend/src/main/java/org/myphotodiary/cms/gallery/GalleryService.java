@@ -23,6 +23,8 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 import org.myphotodiary.cms.gallery.dto.CreateDirectoryRequest;
@@ -126,6 +128,27 @@ public class GalleryService {
 		Directory directory = requireDirectory(directoryId);
 		authorizationService.checkAuthorization(authentication, directory.getGroup(), Action.BROWSE);
 		return imageRepository.findSequenceInDisplayOrder(directoryId).stream().map(ImageResponse::from).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public Map<String, String> directoryCovers(Authentication authentication, String parent) {
+		Set<String> groups = authorizationService.readableGroupNames(authentication);
+		if (groups != null && groups.isEmpty()) return Map.of();
+		String prefix = parent.isEmpty() ? "" : parent + "/";
+		String pattern = prefix.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+		Map<String, String> covers = new LinkedHashMap<>();
+		// null denotes a global admin. Keep the SQL IN list non-empty on both databases.
+		for (Object[] row : imageRepository.findCoverCandidates(pattern, groups == null, groups == null ? Set.of("") : groups)) {
+			String path = (String) row[0];
+			if (row[1] == null || path.length() <= prefix.length()) continue;
+			int separator = path.indexOf('/', prefix.length());
+			String child = separator < 0 ? path : path.substring(0, separator);
+			String url = "/api/images/" + row[1] + "/grid";
+			// Prefer a direct photo, otherwise the first readable album in path order.
+			if (separator < 0) covers.put(child, url);
+			else covers.putIfAbsent(child, url);
+		}
+		return covers;
 	}
 
 	@Transactional

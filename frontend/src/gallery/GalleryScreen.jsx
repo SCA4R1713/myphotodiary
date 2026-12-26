@@ -544,6 +544,7 @@ export function GalleryScreen({
 					if (!nonce) return img;
 					return {
 						...img,
+						gridUrl: img.gridUrl && `${img.gridUrl}?v=${nonce}`,
 						thumbnailUrl: `${img.thumbnailUrl}?v=${nonce}`,
 						webUrl: `${img.webUrl}?v=${nonce}`,
 						originalUrl: `${img.originalUrl}?v=${nonce}`,

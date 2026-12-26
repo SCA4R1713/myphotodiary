@@ -269,7 +269,7 @@ export function SequenceGeolocationForm({ directory, onUpdate, journal, onOpenPh
 					<h3>{t('geolocation.photos')}</h3>
 					{photo ? (
 						<>
-							<img src={photo.thumbnailUrl} alt={photo.name} />
+							<img src={photo.gridUrl || photo.thumbnailUrl} alt={photo.name} />
 							<strong>{photo.description || photo.name}</strong>
 							<div className="journal-map-step">
 								<button type="button" disabled={photos.length < 2} aria-label={t('geolocation.previous')} onClick={() => step(-1)}>←</button>

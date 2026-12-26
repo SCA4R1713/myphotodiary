@@ -59,7 +59,7 @@ export function JournalDialog({ title, preview, side, onClose, children, error, 
 					</button>
 				</header>
 				<div className="gallery-popup-body">
-					{preview && <img className="journal-preview" src={preview.thumbnailUrl} alt={preview.name} />}
+					{preview && <img className="journal-preview" src={preview.gridUrl || preview.thumbnailUrl} alt={preview.name} />}
 					{error && <p className="form-error" role="alert">{error}</p>}
 					{children}
 				</div>

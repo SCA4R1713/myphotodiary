@@ -14,11 +14,11 @@
  * limitations under the License.
  ******************************************************************************/
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { folderLabel } from './journalPath';
 import { JournalIcon } from './JournalNav';
-import { requestCover } from './folderCover';
+import { directoryTreeApi } from '../api/navigation';
 import './journal.css';
 
 function Tags({ names }) {
@@ -79,12 +79,13 @@ export function JournalDetails({ directory, image, onSequence, onImage }) {
 	);
 }
 
-function Thumbnail({ src }) {
+function Thumbnail({ src, fallback }) {
 	const { t } = useTranslation();
-	const [failed, setFailed] = useState(false);
+	const [url, setUrl] = useState(src);
+	const failed = !url;
 	return failed
 		? <span className="journal-missing">{t('journal.missingThumbnail')}</span>
-		: <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+		: <img src={url} alt="" loading="lazy" decoding="async" onError={() => setUrl(url === fallback ? null : fallback)} />;
 }
 
 export function JournalGrid({ restorePhoto, images, currentId, onSelect, directory, onSequence, folders, onFolder, children }) {
@@ -111,7 +112,7 @@ export function JournalGrid({ restorePhoto, images, currentId, onSelect, directo
 					{folders?.length > 0 && (
 						<>
 							<h2>{t('journal.folders')}</h2>
-							<FolderTiles nodes={folders} onSelect={onFolder} />
+							<FolderTiles parent={directory.path} nodes={folders} onSelect={onFolder} />
 						</>
 					)}
 					<h2>{t('journal.count', { count: images.length })}</h2>
@@ -120,7 +121,7 @@ export function JournalGrid({ restorePhoto, images, currentId, onSelect, directo
 			<div className="journal-grid" role="group" aria-label={t('journal.grid')}>
 				{images.map((image) => (
 					<button key={image.id} ref={image.id === currentId ? restoreSelection : null} type="button" aria-current={image.id === currentId} title={image.name} onClick={() => onSelect(image.id)}>
-						<Thumbnail key={image.thumbnailUrl} src={image.thumbnailUrl} />
+						<Thumbnail key={image.gridUrl || image.thumbnailUrl} src={image.gridUrl || image.thumbnailUrl} fallback={image.thumbnailUrl} />
 						<strong>{image.mediaType === 'VIDEO' && '▶ '}{image.description || image.name}</strong>
 						<span className="journal-facts"><DateTaken date={image.captureDate} /><Rating image={image} /></span>
 					</button>
@@ -187,18 +188,31 @@ export function JournalFolders({ path, list, onSelect, onUp, disableShortcuts })
 			{!list && <p role="status">{t('common.loading')}</p>}
 			{list?.error && <p role="alert">{t('journal.loadError')}</p>}
 			{list?.nodes?.length === 0 && <p>{t('directoryTree.noDirectories')}</p>}
-			{list?.nodes && <FolderTiles nodes={list.nodes} onSelect={onSelect} />}
+			{list?.nodes && <FolderTiles parent={path} nodes={list.nodes} onSelect={onSelect} />}
 		</div>
 	);
 }
 
-function FolderTiles({ nodes, onSelect }) {
+function FolderTiles({ parent, nodes, onSelect }) {
+	const [covers, setCovers] = useState(new Map());
+	useEffect(() => {
+		if (!nodes.length) return;
+		const controller = new AbortController();
+		directoryTreeApi.covers(parent, controller.signal).then(result => {
+			if (!controller.signal.aborted) setCovers(new Map(Object.entries(result)));
+		}).catch(() => {
+			// Older servers have no cover endpoint. Keep the folder icons.
+			if (!controller.signal.aborted) setCovers(new Map());
+		});
+		return () => controller.abort();
+	}, [parent, nodes]);
+
 	const { t, i18n } = useTranslation();
 	return (
 		<div className="journal-folders">
 			{nodes.map((node) => (
 				<button type="button" key={node.path} onClick={() => onSelect(node)}>
-					<FolderCover node={node} />
+					<FolderCover key={covers.get(node.path)} url={covers.get(node.path)} />
 					<strong>{folderLabel(node.path, i18n.language)}</strong>
 					{node.imageCount > 0 && <span>{t('journal.count', { count: node.imageCount })}</span>}
 				</button>
@@ -207,32 +221,11 @@ function FolderTiles({ nodes, onSelect }) {
 	);
 }
 
-function FolderCover({ node }) {
-	const ref = useRef(null);
-	const [url, setUrl] = useState(null);
-	useEffect(() => {
-		setUrl(null);
-		const controller = new AbortController();
-		const load = () => requestCover(node, controller.signal, setUrl);
-		let observer;
-		if (typeof IntersectionObserver === 'undefined') load();
-		else {
-			observer = new IntersectionObserver(entries => {
-				if (!entries.some(entry => entry.isIntersecting)) return;
-				observer.disconnect();
-				load();
-			});
-			observer.observe(ref.current);
-		}
-		return () => {
-			observer?.disconnect();
-			controller.abort();
-		};
-	}, [node]);
-
+function FolderCover({ url }) {
+	const [failed, setFailed] = useState(false);
 	return (
-		<span ref={ref} className="journal-cover" aria-hidden="true">
-			{url ? <img src={url} alt="" decoding="async" onError={() => setUrl(null)} /> : (
+		<span className="journal-cover" aria-hidden="true">
+			{url && !failed ? <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : (
 				<svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true">
 					<path fill="currentColor" d="M0 5Q0 1 4 1H15L20 6H36Q40 6 40 10V27Q40 31 36 31H4Q0 31 0 27Z" />
 					<rect x="3" y="9" width="34" height="18" rx="2" fill="white" />

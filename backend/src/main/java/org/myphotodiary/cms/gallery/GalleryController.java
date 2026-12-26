@@ -18,6 +18,7 @@ package org.myphotodiary.cms.gallery;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.myphotodiary.cms.gallery.dto.CreateDirectoryRequest;
 import org.myphotodiary.cms.gallery.dto.CropImageRequest;
@@ -67,6 +68,22 @@ public class GalleryController {
 		this.galleryService = galleryService;
 		this.storageService = storageService;
 		this.userRepository = userRepository;
+	}
+
+	@GetMapping("/api/directory-covers")
+	public Map<String, String> covers(Authentication authentication, @RequestParam(defaultValue = "") String path) {
+		return galleryService.directoryCovers(authentication, path);
+	}
+
+	@GetMapping("/api/images/{imageId}/grid")
+	public ResponseEntity<byte[]> grid(Authentication authentication, @PathVariable Long imageId) {
+		Image image = galleryService.requireReadableImage(authentication, imageId);
+		if (image.getMediaType() != org.myphotodiary.cms.gallery.MediaType.IMAGE) {
+			return ResponseEntity.notFound().build();
+		}
+		byte[] jpeg = storageService.gridPreview(image.getDirectory().getPath(), image.getName());
+		return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+				.header("Cache-Control", "private, no-cache").body(jpeg);
 	}
 
 	@GetMapping("/api/directories")
