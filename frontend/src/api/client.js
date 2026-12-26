@@ -65,7 +65,7 @@ export function getCsrfHeader() {
 	return csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {};
 }
 
-export async function apiFetch(path, { method = 'GET', body } = {}) {
+export async function apiFetch(path, { method = 'GET', body, signal } = {}) {
 	const headers = { Accept: 'application/json' };
 	if (body !== undefined) headers['Content-Type'] = 'application/json';
 	if (!SAFE_METHODS.has(method)) {
@@ -73,6 +73,7 @@ export async function apiFetch(path, { method = 'GET', body } = {}) {
 	}
 
 	const response = await fetch(path, {
+		signal,
 		method,
 		headers,
 		credentials: 'same-origin',

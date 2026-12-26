@@ -89,6 +89,14 @@
     "mergeGroupWarning": "The moved pictures will belong to its group \"{{targetGroup}}\" instead of \"{{sourceGroup}}\"."
   },
   "geolocation": {
+    "fit": "Fit all",
+    "tiles": "Some map tiles are unavailable.",
+    "photos": "Located photos",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "open": "Open photo",
+    "none": "No photos with GPS coordinates.",
+    "autoSave": "Drag the purple pin to automatically save the sequence location.",
     "loadError": "Could not load the map. Check your connection and try again.",
     "dragPin": "Drag the pin to set this sequence’s location."
   },

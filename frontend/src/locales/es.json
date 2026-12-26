@@ -89,6 +89,14 @@
     "mergeGroupWarning": "Las fotos movidas pertenecerán a su grupo «{{targetGroup}}» en lugar de «{{sourceGroup}}»."
   },
   "geolocation": {
+    "fit": "Mostrar todo",
+    "tiles": "Parte del mapa no está disponible.",
+    "photos": "Fotos ubicadas",
+    "previous": "Foto anterior",
+    "next": "Foto siguiente",
+    "open": "Abrir foto",
+    "none": "No hay fotos con coordenadas GPS.",
+    "autoSave": "Arrastra el marcador violeta para guardar automáticamente la ubicación de la secuencia.",
     "loadError": "No se pudo cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.",
     "dragPin": "Arrastra el marcador para fijar la ubicación de esta secuencia."
   },

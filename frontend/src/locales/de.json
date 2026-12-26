@@ -89,6 +89,14 @@
     "mergeGroupWarning": "Die verschobenen Fotos gehören dann zu deren Gruppe „{{targetGroup}}“ statt „{{sourceGroup}}“."
   },
   "geolocation": {
+    "fit": "Alle anzeigen",
+    "tiles": "Ein Teil der Karte ist nicht verfügbar.",
+    "photos": "Fotos mit Standort",
+    "previous": "Vorheriges Foto",
+    "next": "Nächstes Foto",
+    "open": "Foto öffnen",
+    "none": "Keine Fotos mit GPS-Koordinaten.",
+    "autoSave": "Beim Verschieben der violetten Markierung wird der Standort der Sequenz automatisch gespeichert.",
     "loadError": "Die Karte konnte nicht geladen werden. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "dragPin": "Ziehen Sie die Markierung, um den Standort dieser Sequenz festzulegen."
   },

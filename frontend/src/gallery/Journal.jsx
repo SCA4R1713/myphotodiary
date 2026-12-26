@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { folderLabel } from './journalPath';
 import { JournalIcon } from './JournalNav';
+import { requestCover } from './folderCover';
 import './journal.css';
 
 function Tags({ names }) {
@@ -182,15 +183,47 @@ function FolderTiles({ nodes, onSelect }) {
 		<div className="journal-folders">
 			{nodes.map((node) => (
 				<button type="button" key={node.path} onClick={() => onSelect(node)}>
-					<svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true">
-						<path fill="currentColor" d="M0 5Q0 1 4 1H15L20 6H36Q40 6 40 10V27Q40 31 36 31H4Q0 31 0 27Z" />
-						<rect x="3" y="9" width="34" height="18" rx="2" fill="white" />
-						<rect y="12" width="40" height="19" rx="4" fill="var(--violet)" />
-					</svg>
+					<FolderCover node={node} />
 					<strong>{folderLabel(node.path, i18n.language)}</strong>
 					{node.imageCount > 0 && <span>{t('journal.count', { count: node.imageCount })}</span>}
 				</button>
 			))}
 		</div>
+	);
+}
+
+function FolderCover({ node }) {
+	const ref = useRef(null);
+	const [url, setUrl] = useState(null);
+	useEffect(() => {
+		setUrl(null);
+		const controller = new AbortController();
+		const load = () => requestCover(node, controller.signal, setUrl);
+		let observer;
+		if (typeof IntersectionObserver === 'undefined') load();
+		else {
+			observer = new IntersectionObserver(entries => {
+				if (!entries.some(entry => entry.isIntersecting)) return;
+				observer.disconnect();
+				load();
+			});
+			observer.observe(ref.current);
+		}
+		return () => {
+			observer?.disconnect();
+			controller.abort();
+		};
+	}, [node]);
+
+	return (
+		<span ref={ref} className="journal-cover" aria-hidden="true">
+			{url ? <img src={url} alt="" decoding="async" onError={() => setUrl(null)} /> : (
+				<svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true">
+					<path fill="currentColor" d="M0 5Q0 1 4 1H15L20 6H36Q40 6 40 10V27Q40 31 36 31H4Q0 31 0 27Z" />
+					<rect x="3" y="9" width="34" height="18" rx="2" fill="white" />
+					<rect y="12" width="40" height="19" rx="4" fill="var(--violet)" />
+				</svg>
+			)}
+		</span>
 	);
 }

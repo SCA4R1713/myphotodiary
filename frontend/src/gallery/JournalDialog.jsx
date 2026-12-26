@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { JournalIcon } from './JournalNav';
 import './journalForms.css';
 
-export function JournalDialog({ title, preview, side, onClose, children, error }) {
+export function JournalDialog({ title, preview, side, onClose, children, error, icon }) {
 	const { t } = useTranslation();
 	const ref = useRef(null);
 	useLayoutEffect(() => {
@@ -25,7 +25,7 @@ export function JournalDialog({ title, preview, side, onClose, children, error }
 			onClick={(event) => { if (event.target === ref.current) dismiss(); }}>
 			<div className="journal-dialog-content">
 				<header>
-					<JournalIcon name={side ? 'edit' : 'upload'} />
+					<JournalIcon name={icon || (side ? 'edit' : 'upload')} />
 					<h2>{title}</h2>
 					<button type="button" className="gallery-popup-close" aria-label={t('common.close')} onClick={dismiss}>
 						<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">

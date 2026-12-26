@@ -22,6 +22,7 @@ import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { useTranslation } from 'react-i18next';
 import { meApi } from '../api/navigation';
+import './journalMap.css';
 import { galleryApi } from '../api/gallery';
 
 // Leaflet's default marker icon is three PNGs referenced by relative URL
@@ -107,16 +108,25 @@ const pinIcon = L.icon({
  * decides where the draggable marker (and the coordinate text below the
  * map) starts out.
  */
-export function SequenceGeolocationForm({ directory, onUpdate }) {
+export function SequenceGeolocationForm({ directory, onUpdate, journal, onOpenPhoto }) {
 	const { t } = useTranslation();
 	const mapDivRef = useRef(null);
 	const mapRef = useRef(null);
 	const [position, setPosition] = useState({ lat: directory.latitude, lng: directory.longitude });
+	const [photos, setPhotos] = useState([]);
+	const [index, setIndex] = useState(0);
+	const [tileError, setTileError] = useState(false);
+	const markerRef = useRef(null);
+	const dots = useRef([]);
 	const [mapError, setMapError] = useState(null);
 
 	useEffect(() => {
 		setPosition({ lat: directory.latitude, lng: directory.longitude });
 		setMapError(null);
+		setTileError(false);
+		setPhotos([]);
+		setIndex(0);
+		let observer;
 
 		if (!mapDivRef.current) return;
 
@@ -160,27 +170,41 @@ export function SequenceGeolocationForm({ directory, onUpdate }) {
 
 				const map = L.map(mapDivRef.current).setView([center.lat, center.lng], 6);
 				mapRef.current = map;
-				L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+				const tileUrl = journal ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+					: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+				const tiles = L.tileLayer(tileUrl, {
 					maxZoom: 19,
 					attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-				}).addTo(map);
-
-				// Small, read-only, non-interactive dots - deliberately not
-				// L.marker/pinIcon (the sequence's own big draggable teardrop),
-				// so the two are never visually confused about which one can
-				// actually be moved.
-				for (const img of imagesWithGps) {
-					L.circleMarker([img.latitude, img.longitude], {
-						radius: 6,
-						color: '#1d4ed8',
-						weight: 2,
-						fillColor: '#7ec8ff',
-						fillOpacity: 0.9,
-						interactive: false,
-					}).addTo(map);
+				});
+				if (journal) {
+					tiles.on('tileerror', () => { if (!cancelled) setTileError(true); });
+					observer = new ResizeObserver(() => { if (!cancelled) map.invalidateSize(); });
+					observer.observe(mapDivRef.current);
 				}
+				tiles.addTo(map);
 
-				const marker = L.marker([center.lat, center.lng], { icon: pinIcon, draggable: true }).addTo(map);
+				dots.current = imagesWithGps.map((img, i) => {
+					const dot = L.circleMarker([img.latitude, img.longitude], {
+						radius: journal ? 8 : 6,
+						color: journal ? '#fff' : '#1d4ed8',
+						weight: 2,
+						fillColor: journal ? '#5b45d4' : '#7ec8ff',
+						fillOpacity: 0.9,
+						interactive: !!journal,
+					}).addTo(map);
+					if (journal) dot.on('click', () => setIndex(i));
+					return dot;
+				});
+
+				const icon = journal ? L.divIcon({
+					className: 'journal-pin', iconSize: [30, 38], iconAnchor: [15, 38],
+				}) : pinIcon;
+				const marker = L.marker([center.lat, center.lng], { icon, draggable: true }).addTo(map);
+				markerRef.current = marker;
+				if (journal) {
+					setPhotos(imagesWithGps);
+					if (imagesWithGps.length) fitSequence();
+				}
 				marker.on('dragend', () => {
 					const { lat, lng } = marker.getLatLng();
 					setPosition({ lat, lng });
@@ -195,6 +219,9 @@ export function SequenceGeolocationForm({ directory, onUpdate }) {
 		init();
 		return () => {
 			cancelled = true;
+			observer?.disconnect();
+			markerRef.current = null;
+			dots.current = [];
 			// Leaflet throws "Map container is already initialized" if a new
 			// map is created on the same DOM node without this - matters here
 			// specifically because this effect re-runs on every `directory.id`
@@ -204,7 +231,64 @@ export function SequenceGeolocationForm({ directory, onUpdate }) {
 			mapRef.current = null;
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [directory.id]);
+	}, [directory.id, journal]);
+
+	function fitSequence() {
+		if (!markerRef.current) return;
+		const points = [markerRef.current, ...dots.current].map(layer => layer.getLatLng());
+		mapRef.current.fitBounds(points, { padding: [42, 48], maxZoom: 15 });
+	}
+
+	const photo = photos[index];
+	useEffect(() => {
+		const dot = dots.current[index];
+		if (!journal || !photo || !dot) return;
+		dot.setStyle({ fillColor: '#f45135' }).setRadius(10).bringToFront();
+		return () => { dot.setStyle({ fillColor: '#5b45d4' }).setRadius(8); };
+	}, [journal, photo, index]);
+
+	function step(offset) {
+		const next = (index + offset + photos.length) % photos.length;
+		setIndex(next);
+		mapRef.current.panTo(dots.current[next].getLatLng());
+	}
+
+	if (journal) return (
+		<section className="journal-map">
+			<div className="journal-map-top">
+				<h3>{directory.path || t('directoryTree.root')}</h3>
+				<button type="button" onClick={fitSequence} disabled={position.lat == null || !!mapError}>
+					{t('geolocation.fit')}
+				</button>
+			</div>
+			{mapError && <p className="form-error" role="alert">{mapError}</p>}
+			{tileError && <p role="status">{t('geolocation.tiles')}</p>}
+			<div className="journal-map-body">
+				<div ref={mapDivRef} className="sequence-map" hidden={!!mapError} />
+				<aside>
+					<h3>{t('geolocation.photos')}</h3>
+					{photo ? (
+						<>
+							<img src={photo.thumbnailUrl} alt={photo.name} />
+							<strong>{photo.description || photo.name}</strong>
+							<div className="journal-map-step">
+								<button type="button" disabled={photos.length < 2} aria-label={t('geolocation.previous')} onClick={() => step(-1)}>←</button>
+								<span aria-live="polite">{index + 1} / {photos.length}</span>
+								<button type="button" disabled={photos.length < 2} aria-label={t('geolocation.next')} onClick={() => step(1)}>→</button>
+							</div>
+							<button type="button" className="journal-map-open" onClick={() => onOpenPhoto(photo.id)}>
+								{t('geolocation.open')}
+							</button>
+						</>
+					) : <p>{t(position.lat == null && !mapError ? 'common.loading' : 'geolocation.none')}</p>}
+				</aside>
+			</div>
+			<div className="journal-map-footer">
+				<strong>{position.lat != null && position.lng != null && `${position.lat.toFixed(6)}, ${position.lng.toFixed(6)}`}</strong>
+				<span>{t('geolocation.autoSave')}</span>
+			</div>
+		</section>
+	);
 
 	return (
 		<>

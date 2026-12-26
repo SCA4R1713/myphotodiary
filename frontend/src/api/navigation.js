@@ -25,9 +25,9 @@ import { apiFetch } from './client';
  * caller of every function here dropped it too.
  */
 export const directoryTreeApi = {
-	listChildren: (path) => apiFetch(`/api/directory-tree?path=${encodeURIComponent(path ?? '')}`),
+	listChildren: (path, signal) => apiFetch(`/api/directory-tree?path=${encodeURIComponent(path ?? '')}`, { signal }),
 
-	byPath: (path) => apiFetch(`/api/directories/by-path?path=${encodeURIComponent(path)}`),
+	byPath: (path, signal) => apiFetch(`/api/directories/by-path?path=${encodeURIComponent(path)}`, { signal }),
 
 	// Resolves an image's owning sequence (ImageResponse.directoryId) - used
 	// where a directory isn't already in hand, e.g. Search results.

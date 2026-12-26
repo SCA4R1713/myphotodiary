@@ -89,6 +89,14 @@
     "mergeGroupWarning": "Les photos déplacées appartiendront à son groupe « {{targetGroup}} » au lieu de « {{sourceGroup}} »."
   },
   "geolocation": {
+    "fit": "Tout afficher",
+    "tiles": "Fond de carte partiellement indisponible.",
+    "photos": "Photos localisées",
+    "previous": "Photo précédente",
+    "next": "Photo suivante",
+    "open": "Ouvrir la photo",
+    "none": "Aucune photo avec des coordonnées GPS.",
+    "autoSave": "Déplacez le repère violet pour enregistrer automatiquement la position de la séquence.",
     "loadError": "Impossible de charger la carte. Vérifiez votre connexion et réessayez.",
     "dragPin": "Faites glisser le repère pour définir la position de cette séquence."
   },

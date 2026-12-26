@@ -638,7 +638,8 @@ export function SearchScreen({ onGoToDirectory, query, onQuery, journal = false,
 
 			<div className="gallery-layout">
 				<aside className="gallery-sidebar">
-					{journal && <JournalNav {...navigation} />}
+					{journal && <JournalNav {...navigation}
+						onLocate={!grid && currentDirectory ? () => setOpenPopup('geolocation') : null} />}
 					<div className="search-filters">
 						{journal && (
 							<div className="journal-filter-title">
@@ -846,8 +847,15 @@ export function SearchScreen({ onGoToDirectory, query, onQuery, journal = false,
 			)}
 
 			{directory != null && (
-				<Popup open={openPopup === 'geolocation'} onClose={() => setOpenPopup(null)} title={t('gallery.sequenceGeolocation')}>
-					<SequenceGeolocationForm directory={directory} onUpdate={handleUpdateDirectory} />
+				<Popup open={openPopup === 'geolocation'} onClose={() => setOpenPopup(null)} title={t('gallery.sequenceGeolocation')}
+					journalTitle={journal && t('gallery.sequenceGeolocation')} icon="map" error={error}>
+					<SequenceGeolocationForm directory={directory} onUpdate={handleUpdateDirectory} journal={journal}
+						onOpenPhoto={(id) => {
+							setOpenPopup(null);
+							// The map covers the whole sequence, even if a filter only matched part of it.
+							if (images.some(image => image.id === id)) setCurrentId(id);
+							else onGoToDirectory({ directoryPath: directory.path, imageId: id });
+						}} />
 				</Popup>
 			)}
 

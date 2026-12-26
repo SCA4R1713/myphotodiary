@@ -690,8 +690,14 @@ export function GalleryScreen({
 			)}
 
 			{directory != null && (
-				<Popup open={openPopup === 'geolocation'} onClose={() => setOpenPopup(null)} title={t('gallery.sequenceGeolocation')}>
-					<SequenceGeolocationForm directory={directory} onUpdate={handleUpdateDirectory} />
+				<Popup open={openPopup === 'geolocation'} onClose={() => setOpenPopup(null)} title={t('gallery.sequenceGeolocation')}
+					journalTitle={journal && t('gallery.sequenceGeolocation')} icon="map" error={error}>
+					<SequenceGeolocationForm directory={directory} onUpdate={handleUpdateDirectory} journal={journal}
+						onOpenPhoto={(id) => {
+							setOpenPopup(null);
+							setCurrentId(id);
+							setGrid(false);
+						}} />
 				</Popup>
 			)}
 
