@@ -25,6 +25,8 @@ import { LoginForm } from './components/LoginForm';
 import { PowerIcon } from './components/PowerIcon';
 import { TabBar } from './components/TabBar';
 import { UserTable } from './components/UserTable';
+// Modified to keep the optional gallery preview within a signed-in tab.
+import { readPreview, rememberPreview } from './gallery/journalSession';
 import { GalleryScreen } from './gallery/GalleryScreen';
 import { SearchScreen } from './gallery/SearchScreen';
 import { ShareScreen } from './gallery/ShareScreen';
@@ -116,6 +118,14 @@ const SHARE_ROUTE = parseShareRoute();
 function AppContent() {
 	const { t } = useTranslation();
 	const { isAuthenticated, initializing, logout } = useAuth();
+	const [journal, setJournal] = useState(readPreview);
+
+	useEffect(() => {
+		if (IS_MOBILE || initializing) return;
+		if (!isAuthenticated) setJournal(false);
+		rememberPreview(isAuthenticated && journal);
+	}, [initializing, isAuthenticated, journal]);
+
 	const [screen, setScreen] = useState('gallery');
 	const [primaryRoleName, setPrimaryRoleName] = useState(null);
 	const [galleryTarget, setGalleryTarget] = useState(null);
@@ -208,7 +218,7 @@ function AppContent() {
 				</div>
 			</nav>
 			<div className="app-screen">
-				{screen === 'gallery' && <GalleryScreen initialTarget={galleryTarget} onInitialTargetConsumed={() => setGalleryTarget(null)} />}
+				{screen === 'gallery' && <GalleryScreen journal={journal} onJournalChange={setJournal} initialTarget={galleryTarget} onInitialTargetConsumed={() => setGalleryTarget(null)} />}
 				{screen === 'search' && <SearchScreen onGoToDirectory={handleGoToDirectory} />}
 				{screen === 'admin' && canSeeAdminTab && <UserTable isAdmin={isAdmin} />}
 			</div>

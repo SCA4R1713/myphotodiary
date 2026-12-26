@@ -58,9 +58,9 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * this screen (remounted fresh each time, same as always) would keep
  * re-applying the same stale search-originated target forever.
  */
-export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
-	const [journal, setJournal] = useState(false);
-	const [grid, setGrid] = useState(false);
+export function GalleryScreen({ initialTarget, onInitialTargetConsumed, journal, onJournalChange }) {
+	// Search links address a specific picture. Ordinary folder visits start in the grid.
+	const [grid, setGrid] = useState(initialTarget?.imageId == null);
 	const { t, i18n } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
 	const [videoSharingAllowed, setVideoSharingAllowed] = useState(false);
@@ -210,6 +210,7 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 	// DirectoryIndexerService.indexDirectory's own guard) as the genuinely
 	// empty case; any other failure is a real error, not silently swallowed.
 	async function handleSelectRoot() {
+		setGrid(pendingImageIdRef.current == null);
 		setError(null);
 		try {
 			const resolved = await directoryTreeApi.byPath('');
@@ -277,6 +278,7 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 				: node.imageCount > 0
 					? await directoryTreeApi.index(node.path)
 					: null;
+			setGrid(pendingImageIdRef.current == null);
 			setSelectedPath(node.path);
 			setDirectory(resolved);
 		} catch (err) {
@@ -300,6 +302,7 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 	}
 
 	async function navigateToAncestor(parentPath) {
+		setGrid(true);
 		if (!parentPath) {
 			// The parent of a top-level directory is the root itself - it can
 			// have pictures of its own too (see handleSelectRoot), not just an
@@ -539,7 +542,7 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 	const currentIndex = decoratedImages.findIndex((img) => img.id === currentId);
 	const currentImage = currentIndex >= 0 ? decoratedImages[currentIndex] : null;
 
-	const showGrid = journal && grid && decoratedImages.length > 0;
+	const showGrid = journal && grid && directory != null && decoratedImages[0]?.directoryId === directory.id;
 	return (
 		<div className={journal ? 'gallery-screen journal-gallery' : 'gallery-screen'}>
 			{error && <p className="form-error">{error}</p>}
@@ -555,7 +558,10 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 							{t('gallery.sequenceGeolocation')}
 						</button>
 					)}
-					<button type="button" onClick={() => { setJournal(!journal); setGrid(false); }}>
+					<button type="button" onClick={() => {
+						onJournalChange(!journal);
+						setGrid(true);
+					}}>
 						{t(journal ? 'journal.classic' : 'journal.preview')}
 					</button>
 					<DirectoryTree

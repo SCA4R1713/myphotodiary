@@ -65,3 +65,29 @@ test('the breadcrumb offers only ancestors as navigation targets', async () => {
 	const html = renderToStaticMarkup(createElement(JournalToolbar, { path: '2026/07/Sea' }));
 	assert.match(html, /Root<\/button>.*2026<\/button>.*July<\/button>.*aria-current="page">Sea/);
 });
+
+test('the preview is opt-in and can be cleared on logout', async (t) => {
+	const { readPreview, rememberPreview } = await import('../src/gallery/journalSession.js');
+	const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+	t.after(() => {
+		if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
+		else delete globalThis.sessionStorage;
+	});
+	const values = new Map();
+	Object.defineProperty(globalThis, 'sessionStorage', {
+		configurable: true,
+		value: {
+			getItem: (key) => values.get(key),
+			setItem: (key, value) => values.set(key, value),
+			removeItem: (key) => values.delete(key),
+		},
+	});
+	assert.equal(readPreview(), false);
+	rememberPreview(true);
+	assert.equal(readPreview(), true);
+	rememberPreview(false);
+	assert.equal(values.size, 0);
+	Object.defineProperty(globalThis, 'sessionStorage', { get() { throw new Error('Storage disabled'); } });
+	assert.doesNotThrow(() => rememberPreview(true));
+	assert.equal(readPreview(), false);
+});
