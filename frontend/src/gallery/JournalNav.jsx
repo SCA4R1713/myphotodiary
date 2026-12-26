@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: Apache-2.0
+import { useTranslation } from 'react-i18next';
+
+const shapes = {
+	gallery: 'M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.1',
+	search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',
+	admin: 'M5 3v9m0 5v4M2 14h6m4-11v3m0 5v10M9 8h6m4-5v11m0 5v2m-3-5h6',
+	upload: 'M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6',
+	map: 'M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+	moon: 'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
+	sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+	back: 'M4 12h16M10 6l-6 6 6 6',
+	edit: 'M4 20l5-1L21 7l-4-4L5 15z M14 6l4 4',
+	strip: 'M3 4h18v16H3z M15 4v16m0-11h6m-6 6h6',
+};
+
+export function JournalIcon({ name }) {
+	return (
+		<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+			strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+			<path d={shapes[name]} />
+		</svg>
+	);
+}
+
+export function JournalHeader({ account, onSearch, onPublish }) {
+	const { t } = useTranslation();
+	return (
+		<header className="journal-header">
+			<div className="journal-brand">
+				<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+					{['#ff705a', '#ffad31', '#edce35', '#41c589', '#24bccc', '#5371ff', '#8654ed', '#ee63af'].map((color, i) => (
+						<rect key={color} x="14" width="12" height="19" rx="6" transform={`rotate(${i * 45} 20 20)`} fill={color} opacity=".9" />
+					))}
+				</svg>
+				{t('common.appName')}
+			</div>
+			<form role="search" onSubmit={(event) => {
+				event.preventDefault();
+				onSearch(event.currentTarget.elements.query.value.trim());
+			}}>
+				<button type="submit" aria-label={t('nav.search')}><JournalIcon name="search" /></button>
+				<input name="query" type="search" minLength={4} aria-label={t('nav.search')} placeholder={t('journal.searchHint')} />
+			</form>
+			<button className="journal-upload" title={t('gallery.publishPictures')} type="button" onClick={onPublish}>
+				<JournalIcon name="upload" />{t('gallery.publishPictures')}
+			</button>
+			{account}
+		</header>
+	);
+}
+
+export function JournalNav({ onSearch, onAdmin, onLocate }) {
+	const { t } = useTranslation();
+	return (
+		<nav aria-label={t('common.appName')} className="journal-nav">
+			<strong aria-current="page"><JournalIcon name="gallery" />{t('nav.gallery')}</strong>
+			<button type="button" onClick={() => onSearch('')}><JournalIcon name="search" />{t('nav.search')}</button>
+			{onAdmin && <button type="button" onClick={onAdmin}><JournalIcon name="admin" />{t('nav.admin')}</button>}
+			{onLocate && <button type="button" onClick={onLocate}><JournalIcon name="map" />{t('gallery.sequenceGeolocation')}</button>}
+			<h2>{t('journal.folders')}</h2>
+		</nav>
+	);
+}

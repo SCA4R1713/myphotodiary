@@ -31,6 +31,14 @@
     "admin": "Admin"
   },
   "journal": {
+    "searchHint": "Search my photos",
+    "folders": "Folders",
+    "light": "Light mode",
+    "dark": "Dark mode",
+    "showStrip": "Show filmstrip",
+    "hideStrip": "Hide filmstrip",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
     "preview": "Try Gallery 3.0",
     "classic": "Classic gallery",
     "grid": "Grid",

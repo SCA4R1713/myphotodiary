@@ -31,6 +31,14 @@
     "admin": "Administración"
   },
   "journal": {
+    "searchHint": "Buscar en mis fotos",
+    "folders": "Carpetas",
+    "light": "Modo claro",
+    "dark": "Modo oscuro",
+    "showStrip": "Mostrar tira de imágenes",
+    "hideStrip": "Ocultar tira de imágenes",
+    "count_one": "{{count}} elemento",
+    "count_other": "{{count}} elementos",
     "preview": "Probar la galería 3.0",
     "classic": "Galería clásica",
     "grid": "Mosaico",

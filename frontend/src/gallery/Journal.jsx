@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useTranslation } from 'react-i18next';
 import { folderLabel } from './journalPath';
+import { JournalIcon } from './JournalNav';
 import './journal.css';
 
 function Tags({ names }) {
@@ -37,7 +38,7 @@ export function JournalDetails({ directory, image, onSequence, onImage }) {
 			<section>
 				<div className="journal-line">
 					<strong>{directory.path || t('directoryTree.root')}</strong>
-					<button type="button" onClick={onSequence}>{t('journal.editSequence')}</button>
+					<button type="button" onClick={onSequence}><JournalIcon name="edit" />{t('journal.editSequence')}</button>
 				</div>
 				{directory.description && <p>{directory.description}</p>}
 				<Tags names={directory.attributeNames} />
@@ -47,7 +48,7 @@ export function JournalDetails({ directory, image, onSequence, onImage }) {
 					<div className="journal-line">
 						<strong>{image.name}</strong>
 						<Rating image={image} />
-						<button type="button" onClick={onImage}>{t('journal.editDetails')}</button>
+						<button type="button" onClick={onImage}><JournalIcon name="edit" />{t('journal.editDetails')}</button>
 					</div>
 					<div className="journal-facts">
 						<DateTaken date={image.captureDate} />
@@ -61,24 +62,37 @@ export function JournalDetails({ directory, image, onSequence, onImage }) {
 	);
 }
 
-export function JournalGrid({ images, currentId, onSelect }) {
-	const { t } = useTranslation();
+export function JournalGrid({ images, currentId, onSelect, directory, onSequence }) {
+	const { t, i18n } = useTranslation();
 	// Thumbnails share the application's origin and session cookie. Native lazy
 	// loading avoids starting a fetch for every item in a large sequence.
 	return (
-		<div className="journal-grid" role="group" aria-label={t('journal.grid')}>
-			{images.map((image) => (
-				<button key={image.id} type="button" aria-current={image.id === currentId} onClick={() => onSelect(image.id)}>
-					<img src={image.thumbnailUrl} alt="" loading="lazy" decoding="async" />
-					<strong>{image.mediaType === 'VIDEO' && '▶ '}{image.description || image.name}</strong>
-					<span className="journal-facts"><DateTaken date={image.captureDate} /><Rating image={image} /></span>
-				</button>
-			))}
+		<div className="journal-collection">
+			{directory && (
+				<section className="journal-intro">
+					<div className="journal-line">
+						<h1>{directory.path ? folderLabel(directory.path, i18n.language) : t('directoryTree.root')}</h1>
+						<button type="button" onClick={onSequence}><JournalIcon name="edit" />{t('journal.editSequence')}</button>
+					</div>
+					{directory.description && <p>{directory.description}</p>}
+					<Tags names={directory.attributeNames} />
+					<h2>{t('journal.count', { count: images.length })}</h2>
+				</section>
+			)}
+			<div className="journal-grid" role="group" aria-label={t('journal.grid')}>
+				{images.map((image) => (
+					<button key={image.id} type="button" aria-current={image.id === currentId} title={image.name} onClick={() => onSelect(image.id)}>
+						<img src={image.thumbnailUrl} alt="" loading="lazy" decoding="async" />
+						<strong>{image.mediaType === 'VIDEO' && '▶ '}{image.description || image.name}</strong>
+						<span className="journal-facts"><DateTaken date={image.captureDate} /><Rating image={image} /></span>
+					</button>
+				))}
+			</div>
 		</div>
 	);
 }
 
-export function JournalToolbar({ path, onNavigate, hasImages, grid, onToggle }) {
+export function JournalToolbar({ path, onNavigate, hasImages, grid, onToggle, stripVisible, onToggleStrip }) {
 	const { t, i18n } = useTranslation();
 	const parts = path ? path.split('/') : [];
 	const paths = ['', ...parts.map((_, i) => parts.slice(0, i + 1).join('/'))];
@@ -94,6 +108,12 @@ export function JournalToolbar({ path, onNavigate, hasImages, grid, onToggle }) 
 					);
 				})}
 			</nav>
+			{hasImages && !grid && (
+				<button type="button" aria-expanded={stripVisible} onClick={onToggleStrip} title={t(stripVisible ? 'journal.hideStrip' : 'journal.showStrip')}
+					aria-label={t(stripVisible ? 'journal.hideStrip' : 'journal.showStrip')}>
+					<JournalIcon name="strip" />
+				</button>
+			)}
 			{hasImages && (
 				<button type="button" onClick={onToggle}>
 					<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">

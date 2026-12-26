@@ -31,6 +31,14 @@
     "admin": "Verwaltung"
   },
   "journal": {
+    "searchHint": "Meine Fotos durchsuchen",
+    "folders": "Ordner",
+    "light": "Heller Modus",
+    "dark": "Dunkler Modus",
+    "showStrip": "Filmstreifen anzeigen",
+    "hideStrip": "Filmstreifen ausblenden",
+    "count_one": "{{count}} Element",
+    "count_other": "{{count}} Elemente",
     "preview": "Galerie 3.0 testen",
     "classic": "Klassische Galerie",
     "grid": "Raster",

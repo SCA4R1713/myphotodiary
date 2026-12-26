@@ -87,7 +87,8 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * with nothing set, showing every image in the gallery rather than
  * prompting the user to actually filter something.
  */
-export function SearchScreen({ onGoToDirectory }) {
+// Gallery 3.0 may prefill the existing search; the same debounce and permissions apply.
+export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 	const { t } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
 	const [videoSharingAllowed, setVideoSharingAllowed] = useState(false);
@@ -123,7 +124,7 @@ export function SearchScreen({ onGoToDirectory }) {
 	// (a `<select>`/date picker, changed rarely), this is free text typed
 	// character by character; searching on every keystroke would fire a
 	// request per letter for no benefit the user would ever see mid-word.
-	const [text, setText] = useState('');
+	const [text, setText] = useState(initialText);
 	const [debouncedText, setDebouncedText] = useState('');
 	const [images, setImages] = useState([]);
 	const [currentId, setCurrentId] = useState(null);

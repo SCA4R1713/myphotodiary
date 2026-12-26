@@ -24,9 +24,11 @@ import { getPresentation, LIGHT_PRESENTATIONS, subscribePresentation } from '../
  * (Bright, Titanium) the copy with dark lettering is shown instead, both on
  * a transparent background. Follows presentation changes live.
  */
-export function AppBanner({ className }) {
+// The preview has its own palette, independent of the saved presentation.
+export function AppBanner({ className, lightBackground }) {
 	const { t } = useTranslation();
 	const presentation = useSyncExternalStore(subscribePresentation, getPresentation);
-	const src = LIGHT_PRESENTATIONS.includes(presentation) ? '/legacy/photodiary-banner-short-dark-text.png' : '/legacy/photodiary-banner-short.png';
+	const light = lightBackground ?? LIGHT_PRESENTATIONS.includes(presentation);
+	const src = light ? '/legacy/photodiary-banner-short-dark-text.png' : '/legacy/photodiary-banner-short.png';
 	return <img className={className} src={src} alt={t('common.appName')} />;
 }

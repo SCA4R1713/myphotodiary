@@ -91,3 +91,30 @@ test('the preview is opt-in and can be cleared on logout', async (t) => {
 	assert.doesNotThrow(() => rememberPreview(true));
 	assert.equal(readPreview(), false);
 });
+
+test('the preview sidebar exposes administration and location only when available', async () => {
+	const { JournalNav } = await vite.ssrLoadModule('/src/gallery/JournalNav.jsx');
+	const basic = renderToStaticMarkup(createElement(JournalNav));
+	const full = renderToStaticMarkup(createElement(JournalNav, { onAdmin() {}, onLocate() {} }));
+	for (const key of ['nav.admin', 'gallery.sequenceGeolocation']) {
+		assert.ok(!basic.includes(i18n.t(key)));
+		assert.ok(full.includes(i18n.t(key)));
+	}
+	assert.ok(basic.includes(i18n.t('nav.search')));
+});
+
+test('the filmstrip toggle belongs to the viewer and reflects its open state', async () => {
+	const { JournalToolbar } = await vite.ssrLoadModule('/src/gallery/Journal.jsx');
+	const toolbar = (grid, stripVisible) => renderToStaticMarkup(createElement(JournalToolbar, {
+		path: '2026/07/Sea', grid, stripVisible, hasImages: true,
+	}));
+	assert.doesNotMatch(toolbar(true, true), /aria-expanded/);
+	assert.match(toolbar(false, true), /aria-expanded="true"/);
+	assert.match(toolbar(false, false), /aria-expanded="false"/);
+});
+
+test('the grid keeps the sequence description and tags separate from picture captions', () => {
+	const html = renderToStaticMarkup(createElement(JournalGrid, { directory, images: [image] }));
+	assert.match(html, /<h1>Sea<\/h1>.*Our weekend.*Trip.*1 item.*<\/section>.*Waves/);
+	assert.ok(html.includes(i18n.t('journal.editSequence')));
+});

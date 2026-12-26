@@ -25,6 +25,7 @@ import { copyTextToClipboard } from '../clipboard';
 import { DirectoryDetailPanel } from './DirectoryDetailPanel';
 import { DirectoryTree } from './DirectoryTree';
 import { folderLabel } from './journalPath';
+import { JournalHeader, JournalIcon, JournalNav } from './JournalNav';
 import { JournalDetails, JournalGrid, JournalToolbar } from './Journal';
 import { Filmstrip } from './Filmstrip';
 import { ImageEditForm } from './ImageEditForm';
@@ -58,8 +59,11 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * this screen (remounted fresh each time, same as always) would keep
  * re-applying the same stale search-originated target forever.
  */
-export function GalleryScreen({ initialTarget, onInitialTargetConsumed, journal, onJournalChange }) {
+export function GalleryScreen({
+	initialTarget, onInitialTargetConsumed, journal, onJournalChange, account, dark, onThemeChange, onSearch, onAdmin,
+}) {
 	// Search links address a specific picture. Ordinary folder visits start in the grid.
+	const [stripVisible, setStripVisible] = useState(true);
 	const [grid, setGrid] = useState(initialTarget?.imageId == null);
 	const { t, i18n } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
@@ -545,25 +549,29 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed, journal,
 	const showGrid = journal && grid && directory != null && decoratedImages[0]?.directoryId === directory.id;
 	return (
 		<div className={journal ? 'gallery-screen journal-gallery' : 'gallery-screen'}>
+			{journal && <JournalHeader account={account} onSearch={onSearch} onPublish={() => setOpenPopup('upload')} />}
 			{error && <p className="form-error">{error}</p>}
 			{copyFeedback && <p className="copy-feedback">{copyFeedback}</p>}
 
 			<div className="gallery-layout">
 				<aside className="gallery-sidebar">
-					<button type="button" className="publish-button" onClick={() => setOpenPopup('upload')}>
-						{t('gallery.publishPictures')}
-					</button>
-					{directory != null && (
-						<button type="button" className="geolocation-button" onClick={() => setOpenPopup('geolocation')}>
-							{t('gallery.sequenceGeolocation')}
-						</button>
+					{journal ? (
+						<JournalNav onSearch={onSearch} onAdmin={onAdmin} onLocate={directory ? () => setOpenPopup('geolocation') : null} />
+					) : (
+						<>
+							<button type="button" className="publish-button" onClick={() => setOpenPopup('upload')}>
+								{t('gallery.publishPictures')}
+							</button>
+							{directory != null && (
+								<button type="button" className="geolocation-button" onClick={() => setOpenPopup('geolocation')}>
+									{t('gallery.sequenceGeolocation')}
+								</button>
+							)}
+							<button type="button" onClick={() => { onJournalChange(true); setGrid(true); }}>
+								{t('journal.preview')}
+							</button>
+						</>
 					)}
-					<button type="button" onClick={() => {
-						onJournalChange(!journal);
-						setGrid(true);
-					}}>
-						{t(journal ? 'journal.classic' : 'journal.preview')}
-					</button>
 					<DirectoryTree
 						key={treeRefreshKey}
 						labelForPath={journal ? (path) => folderLabel(path, i18n.language) : undefined}
@@ -573,6 +581,16 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed, journal,
 						expandToPath={expandToPath}
 						refreshPath={treeRefreshPath}
 					/>
+					{journal && (
+						<div className="journal-settings">
+							<button type="button" onClick={() => onThemeChange(!dark)}>
+								<JournalIcon name={dark ? 'sun' : 'moon'} />{t(dark ? 'journal.light' : 'journal.dark')}
+							</button>
+							<button type="button" onClick={() => onJournalChange(false)}>
+								<JournalIcon name="back" />{t('journal.classic')}
+							</button>
+						</div>
+					)}
 				</aside>
 
 				<div className="gallery-main">
@@ -583,10 +601,14 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed, journal,
 							hasImages={decoratedImages.length > 0}
 							grid={showGrid}
 							onToggle={() => setGrid(!grid)}
+							stripVisible={stripVisible}
+							onToggleStrip={() => setStripVisible(!stripVisible)}
 						/>
 					)}
 					{showGrid ? (
 						<JournalGrid
+							directory={directory}
+							onSequence={() => setOpenPopup('sequence')}
 							images={decoratedImages}
 							currentId={currentId}
 							onSelect={(id) => {
@@ -617,13 +639,13 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed, journal,
 								nextImage={currentIndex >= 0 && currentIndex < decoratedImages.length - 1 ? decoratedImages[currentIndex + 1] : null}
 								emptyImageSrc="/legacy/default.png"
 							/>
-							<Filmstrip images={decoratedImages} currentId={currentId} onSelect={setCurrentId} />
+							{(!journal || stripVisible) && <Filmstrip images={decoratedImages} currentId={currentId} onSelect={setCurrentId} />}
 						</div>
 					)}
-					{journal && directory && (
+					{journal && directory && !showGrid && (
 						<JournalDetails
 							directory={directory}
-							image={!showGrid && currentImage?.directoryId === directory.id ? currentImage : null}
+							image={currentImage?.directoryId === directory.id ? currentImage : null}
 							onSequence={() => setOpenPopup('sequence')}
 							onImage={() => setOpenPopup('image')}
 						/>

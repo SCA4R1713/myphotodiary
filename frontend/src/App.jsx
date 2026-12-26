@@ -119,16 +119,21 @@ function AppContent() {
 	const { t } = useTranslation();
 	const { isAuthenticated, initializing, logout } = useAuth();
 	const [journal, setJournal] = useState(readPreview);
-
-	useEffect(() => {
-		if (IS_MOBILE || initializing) return;
-		if (!isAuthenticated) setJournal(false);
-		rememberPreview(isAuthenticated && journal);
-	}, [initializing, isAuthenticated, journal]);
-
+	const [searchText, setSearchText] = useState('');
+	const [journalDark, setJournalDark] = useState(false);
 	const [screen, setScreen] = useState('gallery');
 	const [primaryRoleName, setPrimaryRoleName] = useState(null);
 	const [galleryTarget, setGalleryTarget] = useState(null);
+
+	useEffect(() => {
+		if (IS_MOBILE || initializing) return;
+		if (!isAuthenticated) {
+			setJournal(false);
+			setJournalDark(false);
+			setSearchText('');
+		}
+		rememberPreview(isAuthenticated && journal);
+	}, [initializing, isAuthenticated, journal]);
 
 	const isAdmin = primaryRoleName === 'ADMIN';
 	// WRITER also gets the Admin tab, but a cut-down one - only the
@@ -198,28 +203,47 @@ function AppContent() {
 		return <LoginForm />;
 	}
 
+	const preview = journal && screen === 'gallery';
+	const account = (
+		<div className="nav-account">
+			<LanguageSwitcher />
+			<button className="power-button sign-out-button" title={t('common.signOut')} onClick={logout}>
+				<PowerIcon /> {t('common.signOut')}
+			</button>
+		</div>
+	);
+
 	return (
-		<div className="app-shell app-shell-with-footer">
-			<nav className="screen-nav">
-				<TabBar
-					tabs={[
-						{ id: 'gallery', label: t('nav.gallery') },
-						{ id: 'search', label: t('nav.search') },
-						...(canSeeAdminTab ? [{ id: 'admin', label: t('nav.admin') }] : []),
-					]}
-					activeId={screen}
-					onSelect={setScreen}
-				/>
-				<div className="nav-account">
-					<LanguageSwitcher />
-					<button className="power-button sign-out-button" onClick={logout}>
-						<PowerIcon /> {t('common.signOut')}
-					</button>
-				</div>
-			</nav>
+		<div className={`app-shell app-shell-with-footer${preview ? ' journal-shell' : ''}${preview && journalDark ? ' journal-dark' : ''}`}>
+			{!preview && (
+				<nav className="screen-nav">
+					<TabBar
+						tabs={[
+							{ id: 'gallery', label: t('nav.gallery') },
+							{ id: 'search', label: t('nav.search') },
+							...(canSeeAdminTab ? [{ id: 'admin', label: t('nav.admin') }] : []),
+						]}
+						activeId={screen}
+						onSelect={(id) => { setSearchText(''); setScreen(id); }}
+					/>
+					{account}
+				</nav>
+			)}
 			<div className="app-screen">
-				{screen === 'gallery' && <GalleryScreen journal={journal} onJournalChange={setJournal} initialTarget={galleryTarget} onInitialTargetConsumed={() => setGalleryTarget(null)} />}
-				{screen === 'search' && <SearchScreen onGoToDirectory={handleGoToDirectory} />}
+				{screen === 'gallery' && (
+					<GalleryScreen
+						journal={journal}
+						onJournalChange={setJournal}
+						account={account}
+						dark={journalDark}
+						onThemeChange={setJournalDark}
+						onSearch={(text) => { setSearchText(text); setScreen('search'); }}
+						onAdmin={canSeeAdminTab ? () => setScreen('admin') : undefined}
+						initialTarget={galleryTarget}
+						onInitialTargetConsumed={() => setGalleryTarget(null)}
+					/>
+				)}
+				{screen === 'search' && <SearchScreen initialText={searchText} onGoToDirectory={handleGoToDirectory} />}
 				{screen === 'admin' && canSeeAdminTab && <UserTable isAdmin={isAdmin} />}
 			</div>
 			{/* Single 40px bottom band carrying "Powered by" + the banner
@@ -227,7 +251,7 @@ function AppContent() {
 			    .screen-footer in app.css. */}
 			<footer className="screen-footer">
 				<span className="footer-label">{t('common.poweredBy')}</span>
-				<AppBanner className="footer-logo" />
+				<AppBanner className="footer-logo" lightBackground={preview ? !journalDark : undefined} />
 			</footer>
 		</div>
 	);
