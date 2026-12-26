@@ -60,6 +60,12 @@ export function DirectoryTree({ selectedPath, onSelect, onSelectRoot, expandToPa
 	const reportError = useForbiddenAwareError(setError);
 
 	useEffect(() => {
+		if (selectedPath !== '' || !onBrowseChildren) return;
+		if (error) onBrowseChildren({ path: '', error: true });
+		else if (rootNodes) onBrowseChildren({ path: '', nodes: rootNodes });
+	}, [selectedPath, rootNodes, error, onBrowseChildren]);
+
+	useEffect(() => {
 		directoryTreeApi.listChildren('').then(setRootNodes).catch(reportError);
 	}, []);
 

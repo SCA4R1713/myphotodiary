@@ -27,6 +27,8 @@ import { TabBar } from './components/TabBar';
 import { UserTable } from './components/UserTable';
 // Modified to keep the optional gallery preview within a signed-in tab.
 import { readPreview, rememberPreview } from './gallery/journalSession';
+import { JournalHeader, JournalNav, JournalSettings } from './gallery/JournalNav';
+import './gallery/journalAdmin.css';
 import { GalleryScreen } from './gallery/GalleryScreen';
 import { SearchScreen } from './gallery/SearchScreen';
 import { ShareScreen } from './gallery/ShareScreen';
@@ -119,6 +121,8 @@ function AppContent() {
 	const { t } = useTranslation();
 	const { isAuthenticated, initializing, logout } = useAuth();
 	const [journal, setJournal] = useState(readPreview);
+	const [homeVisit, setHomeVisit] = useState(0);
+	const [publishRequested, setPublishRequested] = useState(false);
 	const [searchText, setSearchText] = useState('');
 	const [journalDark, setJournalDark] = useState(false);
 	const [screen, setScreen] = useState('gallery');
@@ -130,6 +134,9 @@ function AppContent() {
 		if (!isAuthenticated) {
 			setJournal(false);
 			setJournalDark(false);
+			setPublishRequested(false);
+			setGalleryTarget(null);
+			setPrimaryRoleName(null);
 			setSearchText('');
 		}
 		rememberPreview(isAuthenticated && journal);
@@ -203,7 +210,22 @@ function AppContent() {
 		return <LoginForm />;
 	}
 
-	const preview = journal && (screen === 'gallery' || screen === 'search');
+	function home() {
+		setGalleryTarget(null);
+		setSearchText('');
+		setScreen('gallery');
+		// Also reset the tree and viewer when already inside the gallery.
+		setHomeVisit((visit) => visit + 1);
+	}
+
+	const navigation = {
+		active: screen,
+		onGallery: () => setScreen('gallery'),
+		onSearch: () => setScreen('search'),
+		onAdmin: canSeeAdminTab ? () => setScreen('admin') : undefined,
+	};
+	const settings = <JournalSettings dark={journalDark} onThemeChange={setJournalDark}
+		onClassic={() => { setJournal(false); setScreen('gallery'); }} />;
 	const account = (
 		<div className="nav-account">
 			<LanguageSwitcher />
@@ -214,8 +236,12 @@ function AppContent() {
 	);
 
 	return (
-		<div className={`app-shell app-shell-with-footer${preview ? ' journal-shell' : ''}${preview && journalDark ? ' journal-dark' : ''}`}>
-			{(!preview || screen === 'search') && (
+		<div className={`app-shell app-shell-with-footer${journal ? ' journal-shell' : ''}${journal && journalDark ? ' journal-dark' : ''}`}>
+			{journal ? (
+				<JournalHeader account={account} onHome={home} query={searchText} onQuery={setSearchText}
+					onSearch={(text) => { setSearchText(text); setScreen('search'); }}
+					onPublish={() => { setScreen('gallery'); setPublishRequested(true); }} />
+			) : (
 				<nav className="screen-nav">
 					<TabBar
 						tabs={[
@@ -234,24 +260,40 @@ function AppContent() {
 					<GalleryScreen
 						journal={journal}
 						onJournalChange={setJournal}
-						account={account}
-						dark={journalDark}
-						onThemeChange={setJournalDark}
-						onSearch={(text) => { setSearchText(text); setScreen('search'); }}
-						onAdmin={canSeeAdminTab ? () => setScreen('admin') : undefined}
+						key={homeVisit}
+						navigation={navigation}
+						settings={settings}
+						publishRequested={publishRequested}
+						onPublishHandled={() => setPublishRequested(false)}
 						initialTarget={galleryTarget}
 						onInitialTargetConsumed={() => setGalleryTarget(null)}
 					/>
 				)}
-				{screen === 'search' && <SearchScreen journal={journal} initialText={searchText} onGoToDirectory={handleGoToDirectory} />}
-				{screen === 'admin' && canSeeAdminTab && <UserTable isAdmin={isAdmin} />}
+				{screen === 'search' && (
+					<SearchScreen journal={journal} navigation={navigation} settings={settings}
+						query={searchText} onQuery={setSearchText} onGoToDirectory={handleGoToDirectory} />
+				)}
+				{screen === 'admin' && canSeeAdminTab && (journal ? (
+					<div className="journal-gallery journal-admin gallery-screen">
+						<div className="gallery-layout">
+							<aside className="gallery-sidebar">
+								<JournalNav {...navigation} />
+								{settings}
+							</aside>
+							<main className="journal-admin-content">
+								<h1>{t('nav.admin')}</h1>
+								<UserTable isAdmin={isAdmin} journal />
+							</main>
+						</div>
+					</div>
+				) : <UserTable isAdmin={isAdmin} />)}
 			</div>
 			{/* Single 40px bottom band carrying "Powered by" + the banner
 			    (26/09/2026, explicit ask - moved here from the top bar); see
 			    .screen-footer in app.css. */}
 			<footer className="screen-footer">
 				<span className="footer-label">{t('common.poweredBy')}</span>
-				<AppBanner className="footer-logo" lightBackground={preview ? !journalDark : undefined} />
+				<AppBanner className="footer-logo" lightBackground={journal ? !journalDark : undefined} />
 			</footer>
 		</div>
 	);

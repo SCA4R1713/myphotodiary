@@ -23,24 +23,24 @@ export function JournalIcon({ name }) {
 	);
 }
 
-export function JournalHeader({ account, onSearch, onPublish }) {
+export function JournalHeader({ account, onHome, onSearch, onPublish, query, onQuery }) {
 	const { t } = useTranslation();
 	return (
 		<header className="journal-header">
-			<div className="journal-brand">
+			<button type="button" className="journal-brand" onClick={onHome} title={t('journal.home')}>
 				<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
 					{['#ff705a', '#ffad31', '#edce35', '#41c589', '#24bccc', '#5371ff', '#8654ed', '#ee63af'].map((color, i) => (
 						<rect key={color} x="14" width="12" height="19" rx="6" transform={`rotate(${i * 45} 20 20)`} fill={color} opacity=".9" />
 					))}
 				</svg>
 				{t('common.appName')}
-			</div>
+			</button>
 			<form role="search" onSubmit={(event) => {
 				event.preventDefault();
 				onSearch(event.currentTarget.elements.query.value.trim());
 			}}>
 				<button type="submit" aria-label={t('nav.search')}><JournalIcon name="search" /></button>
-				<input name="query" type="search" minLength={4} aria-label={t('nav.search')} placeholder={t('journal.searchHint')} />
+				<input value={query} onChange={(event) => onQuery(event.target.value)} name="query" type="search" minLength={4} aria-label={t('nav.search')} placeholder={t('journal.searchHint')} />
 			</form>
 			<button className="journal-upload" title={t('gallery.publishPictures')} type="button" onClick={onPublish}>
 				<JournalIcon name="upload" />{t('gallery.publishPictures')}
@@ -50,15 +50,36 @@ export function JournalHeader({ account, onSearch, onPublish }) {
 	);
 }
 
-export function JournalNav({ onSearch, onAdmin, onLocate }) {
+export function JournalNav({ active = 'gallery', onGallery, onSearch, onAdmin, onLocate }) {
 	const { t } = useTranslation();
+	const tabs = [
+		['gallery', onGallery],
+		['search', onSearch],
+		...(onAdmin ? [['admin', onAdmin]] : []),
+	];
 	return (
 		<nav aria-label={t('common.appName')} className="journal-nav">
-			<strong aria-current="page"><JournalIcon name="gallery" />{t('nav.gallery')}</strong>
-			<button type="button" onClick={() => onSearch('')}><JournalIcon name="search" />{t('nav.search')}</button>
-			{onAdmin && <button type="button" onClick={onAdmin}><JournalIcon name="admin" />{t('nav.admin')}</button>}
+			{tabs.map(([id, action]) => (
+				<button key={id} type="button" aria-current={active === id ? 'page' : undefined} onClick={action}>
+					<JournalIcon name={id} />{t('nav.' + id)}
+				</button>
+			))}
 			{onLocate && <button type="button" onClick={onLocate}><JournalIcon name="map" />{t('gallery.sequenceGeolocation')}</button>}
-			<h2>{t('journal.folders')}</h2>
+			{active === 'gallery' && <h2>{t('journal.folders')}</h2>}
 		</nav>
+	);
+}
+
+export function JournalSettings({ dark, onThemeChange, onClassic }) {
+	const { t } = useTranslation();
+	return (
+		<div className="journal-settings">
+			<button type="button" onClick={() => onThemeChange(!dark)}>
+				<JournalIcon name={dark ? 'sun' : 'moon'} />{t(dark ? 'journal.light' : 'journal.dark')}
+			</button>
+			<button type="button" onClick={onClassic}>
+				<JournalIcon name="back" />{t('journal.classic')}
+			</button>
+		</div>
 	);
 }

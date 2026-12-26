@@ -179,3 +179,23 @@ test('search grid can display pagination without an event heading', () => {
 	assert.match(html, /Waves.*More results/);
 	assert.doesNotMatch(html, /journal-intro/);
 });
+
+test('mixed months show events and both direct pictures in the same grid view', () => {
+	const html = renderToStaticMarkup(createElement(JournalGrid, {
+		directory: { ...directory, path: '2023/03' },
+		folders: [{ path: '2023/03/Venise', imageCount: 9 }],
+		images: [image, { ...image, id: 58, description: 'Lagoon' }],
+	}));
+	assert.match(html, /March.*Venise.*9 items.*2 items.*Waves.*Lagoon/);
+});
+
+test('the preview keeps a home button and stable navigation in every section', async () => {
+	const { JournalHeader, JournalNav } = await vite.ssrLoadModule('/src/gallery/JournalNav.jsx');
+	assert.match(renderToStaticMarkup(createElement(JournalHeader)), /<button[^>]*class="journal-brand"/);
+	const screens = ['gallery', 'search', 'admin'];
+	for (const active of screens) {
+		const html = renderToStaticMarkup(createElement(JournalNav, { active, onAdmin() {} }));
+		const buttons = html.match(/<button.*?<\/button>/g);
+		assert.deepEqual(buttons.map(b => b.includes('aria-current="page"')), screens.map(id => id === active));
+	}
+});

@@ -1,0 +1,110 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.journal-admin-content {
+	--mpd-surface: var(--paper);
+	--mpd-surface-text: var(--ink);
+	--mpd-panel-bg: var(--paper);
+	--mpd-text: var(--ink);
+	--mpd-text-muted: var(--muted);
+	--mpd-line: var(--line);
+	flex: 1;
+	min-width: 0;
+	overflow: auto;
+	padding: 2rem var(--gutter);
+	font-size: 0.9rem;
+}
+.journal-dark .journal-admin-content { color-scheme: dark; }
+.journal-admin-content h1 {
+	font: 750 clamp(1.7rem, 2.2vw, 2.5rem) system-ui, sans-serif;
+	letter-spacing: -0.04em;
+	color: var(--ink);
+	margin: 0 0 1.4rem;
+}
+.journal-admin .user-admin {
+	max-width: none;
+	padding: 0;
+	margin: 0;
+}
+.journal-admin .user-admin-toolbar {
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	border-bottom: 1px solid var(--line);
+	margin-bottom: 1.5rem;
+}
+.journal-shell .journal-admin .user-admin-toolbar button.tab-button {
+	width: auto;
+	margin: 0;
+	border: none;
+	color: var(--muted);
+}
+.journal-shell .journal-admin .user-admin-toolbar button.tab-button.active {
+	background: var(--tint);
+	color: var(--violet);
+}
+.journal-shell .journal-admin .users-panel > button:first-child,
+.journal-shell .journal-admin button[type="submit"] {
+	background: #5b45d4;
+	color: white;
+	border: none;
+}
+.journal-shell .journal-admin .users-panel > button:first-child::before { content: '+'; font-size: 1.1rem; }
+.journal-admin .user-table {
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	border-collapse: separate;
+	border-spacing: 0;
+}
+.journal-admin .user-table :is(td, th), .journal-admin .index-management-table :is(td, th) {
+	padding: 0.9rem;
+	border-color: var(--line);
+}
+.journal-admin table > thead th {
+	background: var(--soft);
+	color: var(--muted);
+	font-size: 0.8rem;
+	box-shadow: inset 0 -1px var(--line);
+}
+.journal-admin .user-table > thead th:first-child { border-top-left-radius: 14px; }
+.journal-admin .user-table > thead th:last-child { border-top-right-radius: 14px; }
+.journal-admin .user-table > tbody > tr:last-child > td { border-bottom: none; }
+.journal-admin .user-table > tbody > tr > td:first-child { font-weight: 650; white-space: nowrap; }
+.journal-admin .role-assignments-row td { background: var(--soft); }
+.journal-initial, .journal-admin .journal-role {
+	display: inline-grid;
+	place-items: center;
+	background: var(--tint);
+	color: var(--violet);
+	border-radius: 2rem;
+	font-weight: 650;
+}
+.journal-initial { width: 2rem; height: 2rem; margin-right: 0.6rem; }
+.journal-admin .journal-role { padding: 0.3rem 0.6rem; font-size: 0.72rem; }
+.journal-admin .row-actions { justify-content: flex-end; flex-wrap: wrap; }
+.journal-shell .journal-admin .row-actions button { padding: 0.45rem 0.65rem; font-size: 0.8rem; }
+.journal-shell .journal-admin .user-table > tbody > tr > td > .row-actions button:last-child { color: #c93750; }
+.journal-dark .journal-admin .user-table > tbody > tr > td > .row-actions button:last-child { color: #ff94a3; }
+.journal-admin .modal-backdrop { z-index: 20; background: rgb(14 12 32 / 45%); }
+.journal-admin :is(.modal, .config-panel-form, .index-management-box) {
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	padding: 1.35rem;
+	gap: 1rem;
+}
+.journal-admin .modal { max-height: 85vh; overflow: auto; }
+.journal-admin :is(.config-panel-form, .index-management-box) { margin: 0 0 1rem; }
+.journal-admin .index-management-panel { max-width: none; gap: 0; }
+.journal-admin .user-admin :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+	background: var(--soft);
+	color: var(--ink);
+	border: 1px solid var(--line);
+	border-radius: 9px;
+	padding: 0.55rem;
+	box-sizing: border-box;
+	max-width: 100%;
+}
+.journal-admin input { accent-color: var(--violet); }
+.journal-admin .user-admin button:disabled { opacity: 0.5; cursor: default; }
+.journal-admin .config-panel-form .config-hint { color: var(--muted); }
+.journal-admin .attribute-admin-body { padding: 0; max-width: none; }
+.journal-admin .attribute-tree { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
+.journal-dark .journal-admin .backup-status-ok { color: #70dcaf; }
+.journal-dark .journal-admin .backup-status-warning { color: #ffbf78; }

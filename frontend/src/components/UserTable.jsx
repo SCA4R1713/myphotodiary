@@ -71,7 +71,7 @@ const TAB_LABEL_KEYS = {
  * this component renders, but there's no reason to build UI for a screen
  * every request from it would just 403 against anyway.
  */
-export function UserTable({ isAdmin }) {
+export function UserTable({ isAdmin, journal }) {
 	const { t } = useTranslation();
 	const [activeTab, setActiveTab] = useState('users');
 	const [users, setUsers] = useState(null);
@@ -160,6 +160,7 @@ export function UserTable({ isAdmin }) {
 									<UserRow
 										key={u.userName}
 										user={u}
+										journal={journal}
 										isExpanded={expandedUser === u.userName}
 										onEdit={() => setEditingUser(u)}
 										onDelete={() => handleDelete(u.userName)}
@@ -184,16 +185,19 @@ export function UserTable({ isAdmin }) {
 	);
 }
 
-function UserRow({ user, isExpanded, onEdit, onDelete, onToggleRoles }) {
+function UserRow({ user, journal, isExpanded, onEdit, onDelete, onToggleRoles }) {
 	const { t } = useTranslation();
 	return (
 		<>
 			<tr>
-				<td>{user.userName}</td>
+				<td>
+					{journal && <span className="journal-initial" aria-hidden="true">{user.userName.slice(0, 1).toUpperCase()}</span>}
+					{user.userName}
+				</td>
 				<td>{user.longName}</td>
 				<td>{user.creationDate}</td>
 				<td>{user.primaryGroupName}</td>
-				<td>{user.primaryRoleName}</td>
+				<td><span className="journal-role">{user.primaryRoleName}</span></td>
 				{/* Buttons in an inner div, not `display: flex` on the <td> itself
 				    (04/10/2026): a flex <td> stops being a real table cell, so the
 				    header cell above it collapsed and, once the header became

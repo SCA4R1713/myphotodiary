@@ -63,7 +63,7 @@ export function JournalDetails({ directory, image, onSequence, onImage }) {
 	);
 }
 
-export function JournalGrid({ images, currentId, onSelect, directory, onSequence, children }) {
+export function JournalGrid({ images, currentId, onSelect, directory, onSequence, folders, onFolder, children }) {
 	const { t, i18n } = useTranslation();
 	// Thumbnails share the application's origin and session cookie. Native lazy
 	// loading avoids starting a fetch for every item in a large sequence.
@@ -77,6 +77,12 @@ export function JournalGrid({ images, currentId, onSelect, directory, onSequence
 					</div>
 					{directory.description && <p>{directory.description}</p>}
 					<Tags names={directory.attributeNames} />
+					{folders?.length > 0 && (
+						<>
+							<h2>{t('journal.folders')}</h2>
+							<FolderTiles nodes={folders} onSelect={onFolder} />
+						</>
+					)}
 					<h2>{t('journal.count', { count: images.length })}</h2>
 				</section>
 			)}
@@ -144,25 +150,32 @@ export function JournalFolders({ path, list, onSelect, onUp, disableShortcuts })
 	return (
 		<div className="journal-collection">
 			<section className="journal-intro">
-				<h1>{folderLabel(path, i18n.language)}</h1>
+				<h1>{path ? folderLabel(path, i18n.language) : t('directoryTree.root')}</h1>
 				<h2>{t('journal.folders')}</h2>
 			</section>
 			{!list && <p role="status">{t('common.loading')}</p>}
 			{list?.error && <p role="alert">{t('journal.loadError')}</p>}
 			{list?.nodes?.length === 0 && <p>{t('directoryTree.noDirectories')}</p>}
-			<div className="journal-folders">
-				{list?.nodes?.map((node) => (
-					<button type="button" key={node.path} onClick={() => onSelect(node)}>
-						<svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true">
-							<path fill="currentColor" d="M0 5Q0 1 4 1H15L20 6H36Q40 6 40 10V27Q40 31 36 31H4Q0 31 0 27Z" />
-							<rect x="3" y="9" width="34" height="18" rx="2" fill="white" />
-							<rect y="12" width="40" height="19" rx="4" fill="var(--violet)" />
-						</svg>
-						<strong>{folderLabel(node.path, i18n.language)}</strong>
-						{node.imageCount > 0 && <span>{t('journal.count', { count: node.imageCount })}</span>}
-					</button>
-				))}
-			</div>
+			{list?.nodes && <FolderTiles nodes={list.nodes} onSelect={onSelect} />}
+		</div>
+	);
+}
+
+function FolderTiles({ nodes, onSelect }) {
+	const { t, i18n } = useTranslation();
+	return (
+		<div className="journal-folders">
+			{nodes.map((node) => (
+				<button type="button" key={node.path} onClick={() => onSelect(node)}>
+					<svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true">
+						<path fill="currentColor" d="M0 5Q0 1 4 1H15L20 6H36Q40 6 40 10V27Q40 31 36 31H4Q0 31 0 27Z" />
+						<rect x="3" y="9" width="34" height="18" rx="2" fill="white" />
+						<rect y="12" width="40" height="19" rx="4" fill="var(--violet)" />
+					</svg>
+					<strong>{folderLabel(node.path, i18n.language)}</strong>
+					{node.imageCount > 0 && <span>{t('journal.count', { count: node.imageCount })}</span>}
+				</button>
+			))}
 		</div>
 	);
 }

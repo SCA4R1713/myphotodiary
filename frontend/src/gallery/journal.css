@@ -31,7 +31,7 @@
 }
 
 .journal-header, .journal-brand, .journal-header form,
-.journal-nav strong, .journal-toolbar, .journal-toolbar nav,
+.journal-toolbar, .journal-toolbar nav,
 .journal-line, .journal-tags, .journal-facts {
 	display: flex;
 	align-items: center;
@@ -69,7 +69,9 @@
 	overflow-x: auto;
 }
 
-.journal-brand {
+.app-shell.journal-shell .journal-header .journal-brand {
+	border: none;
+	border-radius: 0;
 	box-sizing: border-box;
 	height: 80px;
 	width: var(--rail);
@@ -129,7 +131,7 @@
 	gap: 0;
 }
 
-.journal-shell .journal-gallery .gallery-sidebar button, .journal-nav strong {
+.journal-shell .journal-gallery .gallery-sidebar button {
 	box-sizing: border-box;
 	width: 100%;
 	min-height: 43px;
@@ -142,7 +144,7 @@
 	border: none;
 }
 
-.journal-nav strong, .journal-gallery .tree-row.tree-row-selected {
+.app-shell.journal-shell .journal-nav button[aria-current="page"], .journal-gallery .tree-row.tree-row-selected {
 	background: var(--tint);
 	color: var(--violet);
 	font-weight: 700;
@@ -154,7 +156,9 @@
 	color: var(--muted);
 }
 
+.journal-nav, .journal-settings { flex: none; }
 .journal-settings {
+	margin-top: auto;
 	border-top: 1px solid var(--line);
 	padding-top: 0.5rem;
 }
@@ -309,8 +313,8 @@
 }
 
 @media (max-height: 660px) {
-	.journal-brand { height: 60px; }
-	.journal-shell .journal-gallery .gallery-sidebar button, .journal-nav strong { min-height: 32px; padding-block: 0.35rem; }
+	.app-shell.journal-shell .journal-header .journal-brand { height: 60px; }
+	.journal-shell .journal-gallery .gallery-sidebar button { min-height: 32px; padding-block: 0.35rem; }
 	.journal-nav h2 { margin-top: 0.6rem; }
 }
 
@@ -332,7 +336,7 @@
 .journal-header svg, .journal-nav svg, .journal-settings svg { flex: none; }
 .journal-header .sign-out-button:hover { color: #d33f46; }
 .app-shell.journal-shell .journal-header form button:focus-visible { outline: 2px solid var(--violet); }
-.journal-shell .journal-gallery .journal-header .journal-upload:hover { background: #5037c7; }
+.app-shell.journal-shell .journal-header .journal-upload:hover { background: #5037c7; }
 
 @container (min-width: 930px) {
 	.journal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -343,7 +347,7 @@
 
 @media (max-width: 830px) {
 	.journal-shell { --rail: 190px; --gutter: 12px; }
-	.journal-brand { padding-left: 0.7rem; font-size: 17px; }
+	.app-shell.journal-shell .journal-header .journal-brand { padding-left: 0.7rem; font-size: 17px; }
 	.journal-header form { margin-left: 0; }
 	.journal-gallery .gallery-sidebar { padding-inline: 0.45rem; }
 	.app-shell.journal-shell .journal-header .journal-upload { font-size: 0; gap: 0; }
@@ -369,3 +373,5 @@
 .journal-folders svg { color: #b1a3ff; margin-bottom: 0.35rem; }
 .journal-folders strong { font-size: 1rem; text-transform: none; }
 .journal-folders span { color: var(--muted); font-weight: 400; }
+
+.journal-intro .journal-folders { margin: 0.8rem 0 1.6rem; }

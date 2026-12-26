@@ -24,7 +24,7 @@ import { appSettingsApi } from '../api/appSettings';
 import { copyTextToClipboard } from '../clipboard';
 import { DirectoryDetailPanel } from './DirectoryDetailPanel';
 import { JournalDetails, JournalGrid } from './Journal';
-import { JournalIcon } from './JournalNav';
+import { JournalIcon, JournalNav } from './JournalNav';
 import { Filmstrip } from './Filmstrip';
 import { ImageEditForm } from './ImageEditForm';
 import { ImageViewer } from './ImageViewer';
@@ -91,7 +91,7 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * prompting the user to actually filter something.
  */
 // Gallery 3.0 may prefill the existing search; the same debounce and permissions apply.
-export function SearchScreen({ onGoToDirectory, initialText = '', journal = false }) {
+export function SearchScreen({ onGoToDirectory, query, onQuery, journal = false, navigation, settings }) {
 	const [grid, setGrid] = useState(true);
 	const [stripVisible, setStripVisible] = useState(true);
 	const { t } = useTranslation();
@@ -130,7 +130,9 @@ export function SearchScreen({ onGoToDirectory, initialText = '', journal = fals
 	// (a `<select>`/date picker, changed rarely), this is free text typed
 	// character by character; searching on every keystroke would fire a
 	// request per letter for no benefit the user would ever see mid-word.
-	const [text, setText] = useState(initialText);
+	const [classicText, setClassicText] = useState('');
+	const text = journal ? query : classicText;
+	const setText = journal ? onQuery : setClassicText;
 	const [debouncedText, setDebouncedText] = useState('');
 	const [images, setImages] = useState([]);
 	const [currentId, setCurrentId] = useState(null);
@@ -624,120 +626,132 @@ export function SearchScreen({ onGoToDirectory, initialText = '', journal = fals
 
 	const showGrid = journal && grid;
 	const currentDirectory = directory?.id === currentImage?.directoryId ? directory : null;
-	return (
-		<div className={journal ? 'search-screen journal-gallery journal-search' : 'search-screen'}>
+	const feedback = (
+		<>
 			{error && <p className="form-error">{error}</p>}
 			{shareFeedback && <p className={shareFeedback.warning ? 'share-warning' : 'copy-feedback'}>{shareFeedback.message}</p>}
+		</>
+	);
+	return (
+		<div className={journal ? 'search-screen journal-gallery journal-search' : 'search-screen'}>
+			{!journal && feedback}
 
 			<div className="gallery-layout">
 				<aside className="gallery-sidebar">
-					{journal && (
-						<div className="journal-filter-title">
-							<h2>{t('journal.filters')}</h2>
-							<button type="button" onClick={clearFilters}>{t('journal.clear')}</button>
-						</div>
-					)}
-					{/* Moved here from a horizontal bar along the top edge
-					    (explicit ask, 11/09/2026) - every criterion now stacks in
-					    this sidebar instead, ahead of the two download buttons
-					    below (pushed down as a result, not moved on purpose - they
-					    keep their own doc comment where they're defined). */}
-					<label className="search-text">
-						{t('search.text')}
-						<input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('search.textPlaceholder')} />
-					</label>
-					{journal ? (
-						<JournalTags title={t('search.tags')} attributes={sortedAttributes} selected={selectedAttributes}
-							onChange={setSelectedAttributes} filter={tagFilter} onFilter={setTagFilter} />
-					) : (
-						<label className="search-attributes">
-							{t('search.tags')}
-							<select multiple size={8} className="tag-multiselect" value={selectedAttributes} onChange={handleAttributesChange}>
-								{sortedAttributes.map((a) => (
-									<option key={a.id} value={a.name}>
-										{a.name}
+					{journal && <JournalNav {...navigation} />}
+					<div className="search-filters">
+						{journal && (
+							<div className="journal-filter-title">
+								<h2>{t('journal.filters')}</h2>
+								<button type="button" onClick={clearFilters}>{t('journal.clear')}</button>
+							</div>
+						)}
+						{/* Moved here from a horizontal bar along the top edge
+						    (explicit ask, 11/09/2026) - every criterion now stacks in
+						    this sidebar instead, ahead of the two download buttons
+						    below (pushed down as a result, not moved on purpose - they
+						    keep their own doc comment where they're defined). */}
+						{!journal && (
+							<label className="search-text">
+								{t('search.text')}
+								<input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('search.textPlaceholder')} />
+							</label>
+						)}
+						{journal ? (
+							<JournalTags title={t('search.tags')} attributes={sortedAttributes} selected={selectedAttributes}
+								onChange={setSelectedAttributes} filter={tagFilter} onFilter={setTagFilter} />
+						) : (
+							<label className="search-attributes">
+								{t('search.tags')}
+								<select multiple size={8} className="tag-multiselect" value={selectedAttributes} onChange={handleAttributesChange}>
+									{sortedAttributes.map((a) => (
+										<option key={a.id} value={a.name}>
+											{a.name}
+										</option>
+									))}
+								</select>
+							</label>
+						)}
+						<label className="search-min-rating">
+							{t('search.minimumRating')}
+							<StarRating rating={minRating === '' ? -1 : Number(minRating)} onChange={handleMinRatingClick} />
+						</label>
+						<label className="search-date-bound">
+							{t('search.since')}
+							<input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} max={toDate || undefined} />
+						</label>
+						<label className="search-date-bound">
+							{t('search.till')}
+							<input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} min={fromDate || undefined} />
+						</label>
+						<label className="search-media-type">
+							{t('search.mediaType')}
+							<select value={mediaType} onChange={(e) => setMediaType(e.target.value)}>
+								<option value="">{t('search.mediaTypeAll')}</option>
+								<option value="IMAGE">{t('search.mediaTypeImage')}</option>
+								<option value="VIDEO">{t('search.mediaTypeVideo')}</option>
+							</select>
+						</label>
+						<label className="search-group">
+							{t('search.group')}
+							<select value={group} onChange={(e) => setGroup(e.target.value)}>
+								<option value="">{t('search.groupAll')}</option>
+								{/* "public" always second (explicit ask), then the user's
+								    other groups alphabetically. */}
+								<option value="public">public</option>
+								{otherGroupNames.map((name) => (
+									<option key={name} value={name}>
+										{name}
 									</option>
 								))}
 							</select>
 						</label>
-					)}
-					<label className="search-min-rating">
-						{t('search.minimumRating')}
-						<StarRating rating={minRating === '' ? -1 : Number(minRating)} onChange={handleMinRatingClick} />
-					</label>
-					<label className="search-date-bound">
-						{t('search.since')}
-						<input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} max={toDate || undefined} />
-					</label>
-					<label className="search-date-bound">
-						{t('search.till')}
-						<input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} min={fromDate || undefined} />
-					</label>
-					<label className="search-media-type">
-						{t('search.mediaType')}
-						<select value={mediaType} onChange={(e) => setMediaType(e.target.value)}>
-							<option value="">{t('search.mediaTypeAll')}</option>
-							<option value="IMAGE">{t('search.mediaTypeImage')}</option>
-							<option value="VIDEO">{t('search.mediaTypeVideo')}</option>
-						</select>
-					</label>
-					<label className="search-group">
-						{t('search.group')}
-						<select value={group} onChange={(e) => setGroup(e.target.value)}>
-							<option value="">{t('search.groupAll')}</option>
-							{/* "public" always second (explicit ask), then the user's
-							    other groups alphabetically. */}
-							<option value="public">public</option>
-							{otherGroupNames.map((name) => (
-								<option key={name} value={name}>
-									{name}
-								</option>
-							))}
-						</select>
-					</label>
 
-					{/* Thin grey line separating the criteria above from the two
-					    download buttons below (explicit ask, 11/09/2026) - a real
-					    <hr>, not a styled <div>, since it's genuinely a divider
-					    between two unrelated groups of controls, not decoration.
-					    No margin of its own - .gallery-sidebar's own `gap` already
-					    spaces every child evenly, this one included. */}
-					<hr className="search-criteria-separator" />
+						{/* Thin grey line separating the criteria above from the two
+						    download buttons below (explicit ask, 11/09/2026) - a real
+						    <hr>, not a styled <div>, since it's genuinely a divider
+						    between two unrelated groups of controls, not decoration.
+						    No margin of its own - .gallery-sidebar's own `gap` already
+						    spaces every child evenly, this one included. */}
+						<hr className="search-criteria-separator" />
 
-					{/* Same original-picture bytes/endpoint as ImageEditForm's own
-					    single-picture "Download original" (exportUrl) - these two
-					    just write straight into a folder the user picks instead of
-					    the browser's own per-file save dialog, and the first one
-					    covers the *whole* search result, not only the current
-					    picture. Same sidebar/button styling as Gallery's own
-					    Publish/Sequence-geolocation pair (explicit ask - "similar
-					    to the publish-button"), via dedicated classes rather than
-					    reusing .publish-button/.geolocation-button themselves -
-					    those names describe *their* actions, not downloading, even
-					    though the visual rule (app.css) is identical. */}
-					<button
-						type="button"
-						className="download-all-button"
-						onClick={handleDownloadAllOriginals}
-						disabled={downloadingAll || downloadingCurrent || images.length === 0}
-					>
-						{downloadingAll
-							? downloadProgress
-								? t('search.downloadingProgress', downloadProgress)
-								: t('search.downloading')
-							: t('search.downloadAllOriginals')}
-					</button>
-					<button
-						type="button"
-						className="download-current-button"
-						onClick={handleDownloadCurrentOriginal}
-						disabled={downloadingAll || downloadingCurrent || !currentImage}
-					>
-						{downloadingCurrent ? t('search.downloading') : t('search.downloadCurrentOriginal')}
-					</button>
+						{/* Same original-picture bytes/endpoint as ImageEditForm's own
+						    single-picture "Download original" (exportUrl) - these two
+						    just write straight into a folder the user picks instead of
+						    the browser's own per-file save dialog, and the first one
+						    covers the *whole* search result, not only the current
+						    picture. Same sidebar/button styling as Gallery's own
+						    Publish/Sequence-geolocation pair (explicit ask - "similar
+						    to the publish-button"), via dedicated classes rather than
+						    reusing .publish-button/.geolocation-button themselves -
+						    those names describe *their* actions, not downloading, even
+						    though the visual rule (app.css) is identical. */}
+						<button
+							type="button"
+							className="download-all-button"
+							onClick={handleDownloadAllOriginals}
+							disabled={downloadingAll || downloadingCurrent || images.length === 0}
+						>
+							{downloadingAll
+								? downloadProgress
+									? t('search.downloadingProgress', downloadProgress)
+									: t('search.downloading')
+								: t('search.downloadAllOriginals')}
+						</button>
+						<button
+							type="button"
+							className="download-current-button"
+							onClick={handleDownloadCurrentOriginal}
+							disabled={downloadingAll || downloadingCurrent || !currentImage}
+						>
+							{downloadingCurrent ? t('search.downloading') : t('search.downloadCurrentOriginal')}
+						</button>
+					</div>
+					{journal && settings}
 				</aside>
 
 				<div className="gallery-main">
+					{journal && feedback}
 					{journal && (
 						<div className="journal-results-bar">
 							<h1>{totalCount == null ? t('journal.advanced') : t('search.matchCount', { count: totalCount })}</h1>

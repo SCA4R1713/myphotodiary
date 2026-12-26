@@ -31,6 +31,7 @@
     "admin": "Administration"
   },
   "journal": {
+    "home": "Accueil",
     "filterTags": "Filtrer les tags",
     "noTags": "Aucun tag trouvé",
     "destination": "Destination",

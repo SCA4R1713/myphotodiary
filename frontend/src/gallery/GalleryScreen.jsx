@@ -25,7 +25,7 @@ import { copyTextToClipboard } from '../clipboard';
 import { DirectoryDetailPanel } from './DirectoryDetailPanel';
 import { DirectoryTree } from './DirectoryTree';
 import { folderLabel } from './journalPath';
-import { JournalHeader, JournalIcon, JournalNav } from './JournalNav';
+import { JournalNav } from './JournalNav';
 import { JournalDetails, JournalFolders, JournalGrid, JournalToolbar } from './Journal';
 import { Filmstrip } from './Filmstrip';
 import { ImageEditForm } from './ImageEditForm';
@@ -60,7 +60,7 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * re-applying the same stale search-originated target forever.
  */
 export function GalleryScreen({
-	initialTarget, onInitialTargetConsumed, journal, onJournalChange, account, dark, onThemeChange, onSearch, onAdmin,
+	initialTarget, onInitialTargetConsumed, journal, onJournalChange, navigation, settings, publishRequested, onPublishHandled,
 }) {
 	// Search links address a specific picture. Ordinary folder visits start in the grid.
 	const [folderList, setFolderList] = useState(null);
@@ -129,6 +129,12 @@ export function GalleryScreen({
 	// legacy's own popups (importPopup/dirEditPopup/mapPopup/imageEditPopup)
 	// which the old inline panels here had drifted away from.
 	const [openPopup, setOpenPopup] = useState(null);
+	useEffect(() => {
+		if (publishRequested) {
+			setOpenPopup('upload');
+			onPublishHandled();
+		}
+	}, [publishRequested, onPublishHandled]);
 	// Brief "Link copied!" confirmation (02/09/2026, image-link/sequence-link
 	// buttons) - copyTextToClipboard itself gives no visible feedback on
 	// success (neither of its two underlying mechanisms do), unlike a
@@ -547,19 +553,23 @@ export function GalleryScreen({
 	const currentIndex = decoratedImages.findIndex((img) => img.id === currentId);
 	const currentImage = currentIndex >= 0 ? decoratedImages[currentIndex] : null;
 
-	const calendarFolder = journal && /^\d{4}(\/(0[1-9]|1[0-2]))?$/.test(selectedPath);
-	const showFolders = calendarFolder && !images.length;
+	const currentFolders = folderList?.path === selectedPath ? folderList : null;
+	const showFolders = journal && !images.length && (selectedPath === '' || /^\d{4}(\/\d{2})?$/.test(selectedPath) || currentFolders?.nodes?.length > 0);
 	const showGrid = journal && grid && directory != null && decoratedImages[0]?.directoryId === directory.id;
-	return (
-		<div className={journal ? 'gallery-screen journal-gallery' : 'gallery-screen'}>
-			{journal && <JournalHeader account={account} onSearch={onSearch} onPublish={() => setOpenPopup('upload')} />}
+	const feedback = (
+		<>
 			{error && <p className="form-error">{error}</p>}
 			{copyFeedback && <p className="copy-feedback">{copyFeedback}</p>}
+		</>
+	);
+	return (
+		<div className={journal ? 'gallery-screen journal-gallery' : 'gallery-screen'}>
+			{!journal && feedback}
 
 			<div className="gallery-layout">
 				<aside className="gallery-sidebar">
 					{journal ? (
-						<JournalNav onSearch={onSearch} onAdmin={onAdmin} onLocate={directory ? () => setOpenPopup('geolocation') : null} />
+						<JournalNav {...navigation} onLocate={directory ? () => setOpenPopup('geolocation') : null} />
 					) : (
 						<>
 							<button type="button" className="publish-button" onClick={() => setOpenPopup('upload')}>
@@ -577,7 +587,7 @@ export function GalleryScreen({
 					)}
 					<DirectoryTree
 						key={treeRefreshKey}
-						onBrowseChildren={showFolders ? setFolderList : undefined}
+						onBrowseChildren={journal ? setFolderList : undefined}
 						labelForPath={journal ? (path) => folderLabel(path, i18n.language) : undefined}
 						selectedPath={selectedPath}
 						onSelect={handleSelectNode}
@@ -585,19 +595,11 @@ export function GalleryScreen({
 						expandToPath={expandToPath}
 						refreshPath={treeRefreshPath}
 					/>
-					{journal && (
-						<div className="journal-settings">
-							<button type="button" onClick={() => onThemeChange(!dark)}>
-								<JournalIcon name={dark ? 'sun' : 'moon'} />{t(dark ? 'journal.light' : 'journal.dark')}
-							</button>
-							<button type="button" onClick={() => onJournalChange(false)}>
-								<JournalIcon name="back" />{t('journal.classic')}
-							</button>
-						</div>
-					)}
+					{journal && settings}
 				</aside>
 
 				<div className="gallery-main">
+					{journal && feedback}
 					{journal && (
 						<JournalToolbar
 							path={selectedPath}
@@ -612,13 +614,16 @@ export function GalleryScreen({
 					{showFolders ? (
 						<JournalFolders
 							path={selectedPath}
-							list={folderList?.path === selectedPath ? folderList : null}
+							list={currentFolders}
 							onSelect={handleSelectNode}
 							onUp={handleNavigateUp}
 							disableShortcuts={openPopup !== null}
 						/>
 					) : showGrid ? (
 						<JournalGrid
+							key={selectedPath}
+							folders={currentFolders?.nodes}
+							onFolder={handleSelectNode}
 							directory={directory}
 							onSequence={() => setOpenPopup('sequence')}
 							images={decoratedImages}
