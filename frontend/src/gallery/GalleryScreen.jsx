@@ -26,7 +26,7 @@ import { DirectoryDetailPanel } from './DirectoryDetailPanel';
 import { DirectoryTree } from './DirectoryTree';
 import { folderLabel } from './journalPath';
 import { JournalHeader, JournalIcon, JournalNav } from './JournalNav';
-import { JournalDetails, JournalGrid, JournalToolbar } from './Journal';
+import { JournalDetails, JournalFolders, JournalGrid, JournalToolbar } from './Journal';
 import { Filmstrip } from './Filmstrip';
 import { ImageEditForm } from './ImageEditForm';
 import { ImageEditorPopup } from './ImageEditorPopup';
@@ -63,6 +63,7 @@ export function GalleryScreen({
 	initialTarget, onInitialTargetConsumed, journal, onJournalChange, account, dark, onThemeChange, onSearch, onAdmin,
 }) {
 	// Search links address a specific picture. Ordinary folder visits start in the grid.
+	const [folderList, setFolderList] = useState(null);
 	const [stripVisible, setStripVisible] = useState(true);
 	const [grid, setGrid] = useState(initialTarget?.imageId == null);
 	const { t, i18n } = useTranslation();
@@ -546,6 +547,8 @@ export function GalleryScreen({
 	const currentIndex = decoratedImages.findIndex((img) => img.id === currentId);
 	const currentImage = currentIndex >= 0 ? decoratedImages[currentIndex] : null;
 
+	const calendarFolder = journal && /^\d{4}(\/(0[1-9]|1[0-2]))?$/.test(selectedPath);
+	const showFolders = calendarFolder && !images.length;
 	const showGrid = journal && grid && directory != null && decoratedImages[0]?.directoryId === directory.id;
 	return (
 		<div className={journal ? 'gallery-screen journal-gallery' : 'gallery-screen'}>
@@ -574,6 +577,7 @@ export function GalleryScreen({
 					)}
 					<DirectoryTree
 						key={treeRefreshKey}
+						onBrowseChildren={showFolders ? setFolderList : undefined}
 						labelForPath={journal ? (path) => folderLabel(path, i18n.language) : undefined}
 						selectedPath={selectedPath}
 						onSelect={handleSelectNode}
@@ -605,7 +609,15 @@ export function GalleryScreen({
 							onToggleStrip={() => setStripVisible(!stripVisible)}
 						/>
 					)}
-					{showGrid ? (
+					{showFolders ? (
+						<JournalFolders
+							path={selectedPath}
+							list={folderList?.path === selectedPath ? folderList : null}
+							onSelect={handleSelectNode}
+							onUp={handleNavigateUp}
+							disableShortcuts={openPopup !== null}
+						/>
+					) : showGrid ? (
 						<JournalGrid
 							directory={directory}
 							onSequence={() => setOpenPopup('sequence')}

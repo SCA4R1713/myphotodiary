@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { folderLabel } from './journalPath';
 import { JournalIcon } from './JournalNav';
@@ -122,6 +123,45 @@ export function JournalToolbar({ path, onNavigate, hasImages, grid, onToggle, st
 					{t(grid ? 'journal.viewer' : 'journal.grid')}
 				</button>
 			)}
+		</div>
+	);
+}
+
+export function JournalFolders({ path, list, onSelect, onUp, disableShortcuts }) {
+	const { t, i18n } = useTranslation();
+	useEffect(() => {
+		if (disableShortcuts) return;
+		function onKey(event) {
+			if (event.key !== 'ArrowUp' || event.target.closest('input, textarea, select, [contenteditable]')) return;
+			event.preventDefault();
+			onUp();
+		}
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [disableShortcuts, onUp]);
+
+	return (
+		<div className="journal-collection">
+			<section className="journal-intro">
+				<h1>{folderLabel(path, i18n.language)}</h1>
+				<h2>{t('journal.folders')}</h2>
+			</section>
+			{!list && <p role="status">{t('common.loading')}</p>}
+			{list?.error && <p role="alert">{t('journal.loadError')}</p>}
+			{list?.nodes?.length === 0 && <p>{t('directoryTree.noDirectories')}</p>}
+			<div className="journal-folders">
+				{list?.nodes?.map((node) => (
+					<button type="button" key={node.path} onClick={() => onSelect(node)}>
+						<svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true">
+							<path fill="currentColor" d="M0 5Q0 1 4 1H15L20 6H36Q40 6 40 10V27Q40 31 36 31H4Q0 31 0 27Z" />
+							<rect x="3" y="9" width="34" height="18" rx="2" fill="white" />
+							<rect y="12" width="40" height="19" rx="4" fill="var(--violet)" />
+						</svg>
+						<strong>{folderLabel(node.path, i18n.language)}</strong>
+						{node.imageCount > 0 && <span>{t('journal.count', { count: node.imageCount })}</span>}
+					</button>
+				))}
+			</div>
 		</div>
 	);
 }

@@ -118,3 +118,26 @@ test('the grid keeps the sequence description and tags separate from picture cap
 	assert.match(html, /<h1>Sea<\/h1>.*Our weekend.*Trip.*1 item.*<\/section>.*Waves/);
 	assert.ok(html.includes(i18n.t('journal.editSequence')));
 });
+
+test('folder tiles preserve event names and omit zero counts for intermediate folders', async () => {
+	const { JournalFolders } = await vite.ssrLoadModule('/src/gallery/Journal.jsx');
+	const nodes = [
+		{ path: '2026/07', imageCount: 0 },
+		{ path: '2026/08', imageCount: 12 },
+	];
+	const html = renderToStaticMarkup(createElement(JournalFolders, { path: '2026', list: { nodes } }));
+	assert.match(html, /July.*August.*12 items/);
+	assert.doesNotMatch(html, /0 items/);
+	const month = renderToStaticMarkup(createElement(JournalFolders, {
+		path: '2026/07', list: { nodes: [{ path: '2026/07/01', imageCount: 1 }] },
+	}));
+	assert.match(month, /<strong>01<\/strong>.*1 item/);
+});
+
+test('the folder browser distinguishes loading, empty and failed lists', async () => {
+	const { JournalFolders } = await vite.ssrLoadModule('/src/gallery/Journal.jsx');
+	const render = (list) => renderToStaticMarkup(createElement(JournalFolders, { path: '2026', list }));
+	assert.ok(render(null).includes(i18n.t('common.loading')));
+	assert.ok(render({ nodes: [] }).includes(i18n.t('directoryTree.noDirectories')));
+	assert.ok(render({ error: true }).includes(i18n.t('journal.loadError')));
+});

@@ -53,7 +53,7 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * stale. Children keep their own expanded/loaded state across the refresh
  * (same `key`), unlike the full remount GalleryScreen does after an import.
  */
-export function DirectoryTree({ selectedPath, onSelect, onSelectRoot, expandToPath, refreshPath, labelForPath }) {
+export function DirectoryTree({ selectedPath, onSelect, onSelectRoot, expandToPath, refreshPath, labelForPath, onBrowseChildren }) {
 	const { t } = useTranslation();
 	const [rootNodes, setRootNodes] = useState(null);
 	const [error, setError] = useState(null);
@@ -97,6 +97,7 @@ export function DirectoryTree({ selectedPath, onSelect, onSelectRoot, expandToPa
 						expandToPath={expandToPath}
 						refreshPath={refreshPath}
 						labelForPath={labelForPath}
+						onBrowseChildren={onBrowseChildren}
 					/>
 				))
 			)}
@@ -104,7 +105,7 @@ export function DirectoryTree({ selectedPath, onSelect, onSelectRoot, expandToPa
 	);
 }
 
-function TreeNode({ node, depth, selectedPath, onSelect, expandToPath, refreshPath, labelForPath }) {
+function TreeNode({ node, depth, selectedPath, onSelect, expandToPath, refreshPath, labelForPath, onBrowseChildren }) {
 	const { t } = useTranslation();
 	const [expanded, setExpanded] = useState(false);
 	const [children, setChildren] = useState(null);
@@ -169,6 +170,27 @@ function TreeNode({ node, depth, selectedPath, onSelect, expandToPath, refreshPa
 
 	const isSelected = node.path === selectedPath;
 
+	// The folder grid and sidebar share the same child list. A selection made
+	// in the grid may need to reveal a branch that has never been opened.
+	useEffect(() => {
+		if (!onBrowseChildren || (!isSelected && !selectedPath.startsWith(node.path + '/'))) return;
+		if (!expanded && children === null && !loading) {
+			loadChildren().then(() => setExpanded(true)).catch(() => {
+				if (isSelected) onBrowseChildren({ path: node.path, error: true });
+			});
+		} else if (!expanded) {
+			setExpanded(true);
+		}
+		// Run only on navigation, so manual collapse remains possible.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [selectedPath, onBrowseChildren]);
+
+	useEffect(() => {
+		if (isSelected && children && onBrowseChildren) {
+			onBrowseChildren({ path: node.path, nodes: children });
+		}
+	}, [isSelected, children, node.path, onBrowseChildren]);
+
 	return (
 		<div className="tree-node">
 			<div
@@ -202,6 +224,7 @@ function TreeNode({ node, depth, selectedPath, onSelect, expandToPath, refreshPa
 						expandToPath={expandToPath}
 						refreshPath={refreshPath}
 						labelForPath={labelForPath}
+						onBrowseChildren={onBrowseChildren}
 					/>
 				))}
 		</div>

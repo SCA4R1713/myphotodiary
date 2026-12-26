@@ -31,6 +31,7 @@
     "admin": "Administration"
   },
   "journal": {
+    "loadError": "Impossible de charger les dossiers.",
     "searchHint": "Rechercher dans mes photos",
     "folders": "Dossiers",
     "light": "Mode clair",

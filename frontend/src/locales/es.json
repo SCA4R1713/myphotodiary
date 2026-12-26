@@ -31,6 +31,7 @@
     "admin": "Administración"
   },
   "journal": {
+    "loadError": "No se pudieron cargar las carpetas.",
     "searchHint": "Buscar en mis fotos",
     "folders": "Carpetas",
     "light": "Modo claro",

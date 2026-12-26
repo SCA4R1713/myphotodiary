@@ -31,6 +31,7 @@
     "admin": "Admin"
   },
   "journal": {
+    "loadError": "Unable to load folders.",
     "searchHint": "Search my photos",
     "folders": "Folders",
     "light": "Light mode",

@@ -350,3 +350,22 @@
 	.journal-header .nav-account { gap: 0.25rem; }
 	.journal-gallery .journal-toolbar { flex-wrap: wrap; }
 }
+
+.journal-folders {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 185px), 1fr));
+	gap: 1rem;
+}
+
+.journal-shell .journal-gallery .journal-folders button {
+	align-items: start;
+	flex-direction: column;
+	padding: 1.15rem;
+	border-radius: 15px;
+	overflow-wrap: anywhere;
+	text-align: left;
+}
+
+.journal-folders svg { color: #b1a3ff; margin-bottom: 0.35rem; }
+.journal-folders strong { font-size: 1rem; text-transform: none; }
+.journal-folders span { color: var(--muted); font-weight: 400; }

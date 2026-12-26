@@ -31,6 +31,7 @@
     "admin": "Verwaltung"
   },
   "journal": {
+    "loadError": "Ordner konnten nicht geladen werden.",
     "searchHint": "Meine Fotos durchsuchen",
     "folders": "Ordner",
     "light": "Heller Modus",
