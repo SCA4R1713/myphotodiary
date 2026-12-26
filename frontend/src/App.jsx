@@ -15,18 +15,17 @@
  ******************************************************************************/
 
 import { AppBanner } from './components/AppBanner';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { meApi } from './api/navigation';
-import { applyPresentation } from './presentation';
+import { applyPresentation, getPresentation, LIGHT_PRESENTATIONS, subscribePresentation } from './presentation';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
 import { LoginForm } from './components/LoginForm';
 import { PowerIcon } from './components/PowerIcon';
 import { TabBar } from './components/TabBar';
 import { UserTable } from './components/UserTable';
-// Modified to keep the optional gallery preview within a signed-in tab.
-import { readDisplay, rememberDisplay, readPreview, rememberPreview } from './gallery/journalSession';
+import { readPreferences, rememberPreferences } from './gallery/journalSession';
 import { JournalHeader, JournalNav, JournalSettings } from './gallery/JournalNav';
 import './gallery/journalAdmin.css';
 import { GalleryScreen } from './gallery/GalleryScreen';
@@ -120,16 +119,18 @@ const SHARE_ROUTE = parseShareRoute();
 function AppContent() {
 	const { t } = useTranslation();
 	const { isAuthenticated, initializing, logout } = useAuth();
-	const [journal, setJournal] = useState(readPreview);
+	const [userName, setUserName] = useState(null);
+	const [journal, setJournal] = useState(false);
 	const [homeVisit, setHomeVisit] = useState(0);
 	const [publishRequested, setPublishRequested] = useState(false);
 	const [searchText, setSearchText] = useState('');
-	const [journalDark, setJournalDark] = useState(() => readDisplay().dark);
-	const [stripVisible, setStripVisible] = useState(() => readDisplay().stripVisible);
+	const [theme, setTheme] = useState('light');
+	const presentation = useSyncExternalStore(subscribePresentation, getPresentation);
+	const journalDark = theme === 'account' ? !LIGHT_PRESENTATIONS.includes(presentation) : theme === 'dark';
+	const [stripVisible, setStripVisible] = useState(true);
 	useEffect(() => {
-		if (IS_MOBILE || initializing) return;
-		rememberDisplay(isAuthenticated && journalDark, !isAuthenticated || stripVisible);
-	}, [initializing, isAuthenticated, journalDark, stripVisible]);
+		if (isAuthenticated) rememberPreferences(userName, { journal, theme, stripVisible });
+	}, [userName, isAuthenticated, journal, theme, stripVisible]);
 	const [screen, setScreen] = useState('gallery');
 	const [primaryRoleName, setPrimaryRoleName] = useState(null);
 	const [galleryTarget, setGalleryTarget] = useState(null);
@@ -138,15 +139,15 @@ function AppContent() {
 		if (IS_MOBILE || initializing) return;
 		if (!isAuthenticated) {
 			setJournal(false);
-			setJournalDark(false);
+			setTheme('light');
+			setUserName(null);
 			setStripVisible(true);
 			setPublishRequested(false);
 			setGalleryTarget(null);
 			setPrimaryRoleName(null);
 			setSearchText('');
 		}
-		rememberPreview(isAuthenticated && journal);
-	}, [initializing, isAuthenticated, journal]);
+	}, [initializing, isAuthenticated]);
 
 	const isAdmin = primaryRoleName === 'ADMIN';
 	// WRITER also gets the Admin tab, but a cut-down one - only the
@@ -166,14 +167,24 @@ function AppContent() {
 
 	useEffect(() => {
 		if (IS_MOBILE || !isAuthenticated) return;
+		let cancelled = false;
 		meApi
 			.get()
 			.then((me) => {
+				if (cancelled) return;
+				const prefs = readPreferences(me.userName);
+				setUserName(me.userName || '');
+				setJournal(prefs.journal);
+				setTheme(prefs.theme);
+				setStripVisible(prefs.stripVisible);
 				setPrimaryRoleName(me.primaryRoleName);
 				// The signed-in user's own desktop presentation (18/10/2026).
 				applyPresentation(me.presentation);
 			})
-			.catch(() => setPrimaryRoleName(null));
+			.catch(() => {
+				if (!cancelled) setUserName('');
+			});
+		return () => { cancelled = true; };
 	}, [isAuthenticated]);
 
 	// Always land on Gallery for a fresh sign-in (explicit ask, 04/09/2026) -
@@ -204,7 +215,7 @@ function AppContent() {
 	// visitor reloading the page would see the login form flash for a
 	// moment before flipping to the real app once the check resolves - a
 	// brief neutral loading state instead, rather than that flash.
-	if (initializing) {
+	if (initializing || (!IS_MOBILE && isAuthenticated && userName === null)) {
 		return <div className="app-loading">{t('common.loading')}</div>;
 	}
 
@@ -230,7 +241,7 @@ function AppContent() {
 		onSearch: () => setScreen('search'),
 		onAdmin: canSeeAdminTab ? () => setScreen('admin') : undefined,
 	};
-	const settings = <JournalSettings dark={journalDark} onThemeChange={setJournalDark}
+	const settings = <JournalSettings dark={journalDark} theme={theme} onThemeChange={setTheme}
 		onClassic={() => { setJournal(false); setScreen('gallery'); }} />;
 	const account = (
 		<div className="nav-account">
@@ -242,7 +253,7 @@ function AppContent() {
 	);
 
 	return (
-		<div className={`app-shell app-shell-with-footer${journal ? ' journal-shell' : ''}${journal && journalDark ? ' journal-dark' : ''}`}>
+		<div className={`app-shell app-shell-with-footer${journal ? ' journal-shell' : ''}${journal && journalDark ? ' journal-dark' : ''}${journal && theme === 'account' ? ' journal-account' : ''}`}>
 			{journal ? (
 				<JournalHeader account={account} onHome={home} query={searchText} onQuery={setSearchText}
 					onSearch={(text) => { setSearchText(text); setScreen('search'); }}

@@ -14,46 +14,29 @@
  * limitations under the License.
  ******************************************************************************/
 
-const key = 'mpd-gallery-preview';
+// Keep only display choices on this browser, scoped to the signed-in user.
+const defaults = { journal: false, theme: 'light', stripVisible: true };
 
-export function readPreview() {
+export function readPreferences(userName) {
+	if (!userName) return defaults;
 	try {
-		return sessionStorage.getItem(key) === 'on';
-	} catch {
-		return false;
-	}
-}
-
-export function rememberPreview(enabled) {
-	try {
-		if (enabled) sessionStorage.setItem(key, 'on');
-		else sessionStorage.removeItem(key);
-	} catch {
-		// In restricted browsers React state still works during this visit.
-	}
-}
-
-const darkKey = 'mpd-gallery-dark';
-const hiddenStripKey = 'mpd-gallery-strip-hidden';
-
-export function readDisplay() {
-	try {
+		const value = JSON.parse(localStorage.getItem('mpd-display:' + userName));
+		if (!value) return defaults;
 		return {
-			dark: sessionStorage.getItem(darkKey) === 'on',
-			stripVisible: sessionStorage.getItem(hiddenStripKey) !== 'on',
+			journal: value.journal === true,
+			theme: ['light', 'dark', 'account'].includes(value.theme) ? value.theme : 'light',
+			stripVisible: value.stripVisible !== false,
 		};
 	} catch {
-		return { dark: false, stripVisible: true };
+		return defaults;
 	}
 }
 
-export function rememberDisplay(dark, stripVisible) {
+export function rememberPreferences(userName, { journal, theme, stripVisible }) {
+	if (!userName) return;
 	try {
-		if (dark) sessionStorage.setItem(darkKey, 'on');
-		else sessionStorage.removeItem(darkKey);
-		if (!stripVisible) sessionStorage.setItem(hiddenStripKey, 'on');
-		else sessionStorage.removeItem(hiddenStripKey);
+		localStorage.setItem('mpd-display:' + userName, JSON.stringify({ journal, theme, stripVisible }));
 	} catch {
-		// The controls still work in memory if storage is disabled.
+		// In restricted browsers the choices still work during this visit.
 	}
 }

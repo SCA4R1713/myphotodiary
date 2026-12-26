@@ -85,12 +85,16 @@ export function JournalNav({ active = 'gallery', onGallery, onSearch, onAdmin, o
 	);
 }
 
-export function JournalSettings({ dark, onThemeChange, onClassic }) {
+export function JournalSettings({ dark, theme, onThemeChange, onClassic }) {
 	const { t } = useTranslation();
 	return (
 		<div className="journal-settings">
-			<button type="button" onClick={() => onThemeChange(!dark)}>
+			<button type="button" onClick={() => onThemeChange(dark ? 'light' : 'dark')}>
 				<JournalIcon name={dark ? 'sun' : 'moon'} />{t(dark ? 'journal.light' : 'journal.dark')}
+			</button>
+			<button type="button" aria-pressed={theme === 'account'}
+				onClick={() => onThemeChange(theme === 'account' ? (dark ? 'dark' : 'light') : 'account')}>
+				<JournalIcon name="admin" />{t('journal.accountTheme')}
 			</button>
 			<button type="button" onClick={onClassic}>
 				<JournalIcon name="back" />{t('journal.classic')}

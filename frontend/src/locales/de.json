@@ -31,6 +31,7 @@
     "admin": "Verwaltung"
   },
   "journal": {
+    "accountTheme": "Mein Design verwenden",
     "missingThumbnail": "Vorschau nicht verfügbar",
     "home": "Startseite",
     "filterTags": "Tags filtern",

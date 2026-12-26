@@ -31,6 +31,7 @@
     "admin": "Administration"
   },
   "journal": {
+    "accountTheme": "Suivre ma présentation",
     "missingThumbnail": "Aperçu indisponible",
     "home": "Accueil",
     "filterTags": "Filtrer les tags",

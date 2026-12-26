@@ -81,36 +81,29 @@ test('the breadcrumb offers only ancestors as navigation targets', async () => {
 	assert.match(html, /Root<\/button>.*2026<\/button>.*July<\/button>.*aria-current="page">Sea/);
 });
 
-test('the preview is opt-in and can be cleared on logout', async (t) => {
-	const { readDisplay, rememberDisplay, readPreview, rememberPreview } = await import('../src/gallery/journalSession.js');
-	const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+test('desktop preferences survive sign-out and stay separate per account', async (t) => {
+	const { readPreferences, rememberPreferences } = await import('../src/gallery/journalSession.js');
+	const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 	t.after(() => {
-		if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
-		else delete globalThis.sessionStorage;
+		if (original) Object.defineProperty(globalThis, 'localStorage', original);
+		else delete globalThis.localStorage;
 	});
 	const values = new Map();
-	Object.defineProperty(globalThis, 'sessionStorage', {
-		configurable: true,
-		value: {
-			getItem: (key) => values.get(key),
-			setItem: (key, value) => values.set(key, value),
-			removeItem: (key) => values.delete(key),
-		},
-	});
-	assert.equal(readPreview(), false);
-	assert.deepEqual(readDisplay(), { dark: false, stripVisible: true });
-	rememberDisplay(true, false);
-	assert.deepEqual(readDisplay(), { dark: true, stripVisible: false });
-	rememberDisplay(false, true);
-	rememberPreview(true);
-	assert.equal(readPreview(), true);
-	rememberPreview(false);
-	assert.equal(values.size, 0);
-	Object.defineProperty(globalThis, 'sessionStorage', { get() { throw new Error('Storage disabled'); } });
-	assert.doesNotThrow(() => rememberPreview(true));
-	assert.doesNotThrow(() => rememberDisplay(true, false));
-	assert.deepEqual(readDisplay(), { dark: false, stripVisible: true });
-	assert.equal(readPreview(), false);
+	Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+		getItem: key => values.get(key),
+		setItem: (key, value) => values.set(key, value),
+	} });
+	const defaults = { journal: false, theme: 'light', stripVisible: true };
+	const prefs = { journal: true, theme: 'dark', stripVisible: false };
+	rememberPreferences('alice', prefs);
+	rememberPreferences(null, defaults);
+	assert.deepEqual(readPreferences('bob'), defaults);
+	assert.deepEqual(readPreferences('alice'), prefs);
+	rememberPreferences('alice', { ...prefs, theme: 'account' });
+	assert.equal(readPreferences('alice').theme, 'account');
+	Object.defineProperty(globalThis, 'localStorage', { get() { throw new Error('Storage disabled'); } });
+	assert.doesNotThrow(() => rememberPreferences('alice', prefs));
+	assert.deepEqual(readPreferences('alice'), defaults);
 });
 
 test('the preview sidebar exposes administration and location only when available', async () => {
