@@ -60,11 +60,11 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * re-applying the same stale search-originated target forever.
  */
 export function GalleryScreen({
-	initialTarget, onInitialTargetConsumed, journal, onJournalChange, navigation, settings, publishRequested, onPublishHandled,
+	initialTarget, onInitialTargetConsumed, journal, onJournalChange, navigation, settings, stripVisible, onToggleStrip, publishRequested, onPublishHandled,
 }) {
 	// Search links address a specific picture. Ordinary folder visits start in the grid.
 	const [folderList, setFolderList] = useState(null);
-	const [stripVisible, setStripVisible] = useState(true);
+	const restorePhoto = useRef(null);
 	const [grid, setGrid] = useState(initialTarget?.imageId == null);
 	const { t, i18n } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
@@ -606,9 +606,9 @@ export function GalleryScreen({
 							onNavigate={navigateToAncestor}
 							hasImages={decoratedImages.length > 0}
 							grid={showGrid}
-							onToggle={() => setGrid(!grid)}
+							onToggle={() => { restorePhoto.current = grid ? null : currentId; setGrid(!grid); }}
 							stripVisible={stripVisible}
-							onToggleStrip={() => setStripVisible(!stripVisible)}
+							onToggleStrip={onToggleStrip}
 						/>
 					)}
 					{showFolders ? (
@@ -622,6 +622,7 @@ export function GalleryScreen({
 					) : showGrid ? (
 						<JournalGrid
 							key={selectedPath}
+							restorePhoto={restorePhoto}
 							folders={currentFolders?.nodes}
 							onFolder={handleSelectNode}
 							directory={directory}

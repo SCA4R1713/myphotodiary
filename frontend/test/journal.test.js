@@ -67,7 +67,7 @@ test('the breadcrumb offers only ancestors as navigation targets', async () => {
 });
 
 test('the preview is opt-in and can be cleared on logout', async (t) => {
-	const { readPreview, rememberPreview } = await import('../src/gallery/journalSession.js');
+	const { readDisplay, rememberDisplay, readPreview, rememberPreview } = await import('../src/gallery/journalSession.js');
 	const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 	t.after(() => {
 		if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
@@ -83,12 +83,18 @@ test('the preview is opt-in and can be cleared on logout', async (t) => {
 		},
 	});
 	assert.equal(readPreview(), false);
+	assert.deepEqual(readDisplay(), { dark: false, stripVisible: true });
+	rememberDisplay(true, false);
+	assert.deepEqual(readDisplay(), { dark: true, stripVisible: false });
+	rememberDisplay(false, true);
 	rememberPreview(true);
 	assert.equal(readPreview(), true);
 	rememberPreview(false);
 	assert.equal(values.size, 0);
 	Object.defineProperty(globalThis, 'sessionStorage', { get() { throw new Error('Storage disabled'); } });
 	assert.doesNotThrow(() => rememberPreview(true));
+	assert.doesNotThrow(() => rememberDisplay(true, false));
+	assert.deepEqual(readDisplay(), { dark: false, stripVisible: true });
 	assert.equal(readPreview(), false);
 });
 

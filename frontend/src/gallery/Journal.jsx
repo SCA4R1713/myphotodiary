@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { folderLabel } from './journalPath';
 import { JournalIcon } from './JournalNav';
@@ -63,10 +63,25 @@ export function JournalDetails({ directory, image, onSequence, onImage }) {
 	);
 }
 
-export function JournalGrid({ images, currentId, onSelect, directory, onSequence, folders, onFolder, children }) {
+function Thumbnail({ src }) {
+	const { t } = useTranslation();
+	const [failed, setFailed] = useState(false);
+	return failed
+		? <span className="journal-missing">{t('journal.missingThumbnail')}</span>
+		: <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+}
+
+export function JournalGrid({ restorePhoto, images, currentId, onSelect, directory, onSequence, folders, onFolder, children }) {
 	const { t, i18n } = useTranslation();
 	// Thumbnails share the application's origin and session cookie. Native lazy
 	// loading avoids starting a fetch for every item in a large sequence.
+	function restoreSelection(button) {
+		if (!button || restorePhoto?.current == null || restorePhoto.current !== currentId) return;
+		restorePhoto.current = null;
+		button.focus({ preventScroll: true });
+		button.scrollIntoView({ block: 'nearest' });
+	}
+
 	return (
 		<div className="journal-collection">
 			{directory && (
@@ -88,8 +103,8 @@ export function JournalGrid({ images, currentId, onSelect, directory, onSequence
 			)}
 			<div className="journal-grid" role="group" aria-label={t('journal.grid')}>
 				{images.map((image) => (
-					<button key={image.id} type="button" aria-current={image.id === currentId} title={image.name} onClick={() => onSelect(image.id)}>
-						<img src={image.thumbnailUrl} alt="" loading="lazy" decoding="async" />
+					<button key={image.id} ref={image.id === currentId ? restoreSelection : null} type="button" aria-current={image.id === currentId} title={image.name} onClick={() => onSelect(image.id)}>
+						<Thumbnail key={image.thumbnailUrl} src={image.thumbnailUrl} />
 						<strong>{image.mediaType === 'VIDEO' && '▶ '}{image.description || image.name}</strong>
 						<span className="journal-facts"><DateTaken date={image.captureDate} /><Rating image={image} /></span>
 					</button>

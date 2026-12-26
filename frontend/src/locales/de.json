@@ -31,6 +31,7 @@
     "admin": "Verwaltung"
   },
   "journal": {
+    "missingThumbnail": "Vorschau nicht verfügbar",
     "home": "Startseite",
     "filterTags": "Tags filtern",
     "noTags": "Keine passenden Tags",

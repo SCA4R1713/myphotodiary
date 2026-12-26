@@ -244,7 +244,14 @@
 	border: none;
 }
 
-.journal-grid img {
+.journal-missing {
+	display: grid;
+	place-items: center;
+	color: var(--muted);
+	text-align: center;
+}
+
+.journal-grid img, .journal-missing {
 	width: 100%;
 	aspect-ratio: 4 / 3;
 	object-fit: cover;

@@ -91,9 +91,9 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * prompting the user to actually filter something.
  */
 // Gallery 3.0 may prefill the existing search; the same debounce and permissions apply.
-export function SearchScreen({ onGoToDirectory, query, onQuery, journal = false, navigation, settings }) {
+export function SearchScreen({ onGoToDirectory, query, onQuery, journal = false, navigation, settings, stripVisible, onToggleStrip }) {
 	const [grid, setGrid] = useState(true);
-	const [stripVisible, setStripVisible] = useState(true);
+	const restorePhoto = useRef(null);
 	const { t } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
 	const [videoSharingAllowed, setVideoSharingAllowed] = useState(false);
@@ -761,12 +761,12 @@ export function SearchScreen({ onGoToDirectory, query, onQuery, journal = false,
 										{t('journal.shareResults')}
 									</button>
 									{!grid && (
-										<button type="button" aria-expanded={stripVisible} onClick={() => setStripVisible(!stripVisible)}
+										<button type="button" aria-expanded={stripVisible} onClick={onToggleStrip}
 											aria-label={t(stripVisible ? 'journal.hideStrip' : 'journal.showStrip')}>
 											<JournalIcon name="strip" />
 										</button>
 									)}
-									<button type="button" onClick={() => setGrid(!grid)}>
+									<button type="button" onClick={() => { restorePhoto.current = grid ? null : currentId; setGrid(!grid); }}>
 										<JournalIcon name="gallery" />{t(grid ? 'journal.viewer' : 'journal.grid')}
 									</button>
 								</>
@@ -777,7 +777,7 @@ export function SearchScreen({ onGoToDirectory, query, onQuery, journal = false,
 						<p className="search-result-count">{t('search.matchCount', { count: totalCount })}</p>
 					)}
 					{showGrid ? (
-						<JournalGrid images={images} currentId={currentId} onSelect={(id) => { setCurrentId(id); setGrid(false); }}>
+						<JournalGrid restorePhoto={restorePhoto} images={images} currentId={currentId} onSelect={(id) => { setCurrentId(id); setGrid(false); }}>
 							{!images.length && !error && (
 								<p role="status" className="journal-search-state">
 									<JournalIcon name="search" />

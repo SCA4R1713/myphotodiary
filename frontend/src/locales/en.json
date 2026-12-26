@@ -31,6 +31,7 @@
     "admin": "Admin"
   },
   "journal": {
+    "missingThumbnail": "Preview unavailable",
     "home": "Home",
     "filterTags": "Filter tags",
     "noTags": "No matching tags",

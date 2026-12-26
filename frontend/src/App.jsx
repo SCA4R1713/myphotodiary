@@ -26,7 +26,7 @@ import { PowerIcon } from './components/PowerIcon';
 import { TabBar } from './components/TabBar';
 import { UserTable } from './components/UserTable';
 // Modified to keep the optional gallery preview within a signed-in tab.
-import { readPreview, rememberPreview } from './gallery/journalSession';
+import { readDisplay, rememberDisplay, readPreview, rememberPreview } from './gallery/journalSession';
 import { JournalHeader, JournalNav, JournalSettings } from './gallery/JournalNav';
 import './gallery/journalAdmin.css';
 import { GalleryScreen } from './gallery/GalleryScreen';
@@ -124,7 +124,12 @@ function AppContent() {
 	const [homeVisit, setHomeVisit] = useState(0);
 	const [publishRequested, setPublishRequested] = useState(false);
 	const [searchText, setSearchText] = useState('');
-	const [journalDark, setJournalDark] = useState(false);
+	const [journalDark, setJournalDark] = useState(() => readDisplay().dark);
+	const [stripVisible, setStripVisible] = useState(() => readDisplay().stripVisible);
+	useEffect(() => {
+		if (IS_MOBILE || initializing) return;
+		rememberDisplay(isAuthenticated && journalDark, !isAuthenticated || stripVisible);
+	}, [initializing, isAuthenticated, journalDark, stripVisible]);
 	const [screen, setScreen] = useState('gallery');
 	const [primaryRoleName, setPrimaryRoleName] = useState(null);
 	const [galleryTarget, setGalleryTarget] = useState(null);
@@ -134,6 +139,7 @@ function AppContent() {
 		if (!isAuthenticated) {
 			setJournal(false);
 			setJournalDark(false);
+			setStripVisible(true);
 			setPublishRequested(false);
 			setGalleryTarget(null);
 			setPrimaryRoleName(null);
@@ -263,6 +269,7 @@ function AppContent() {
 						key={homeVisit}
 						navigation={navigation}
 						settings={settings}
+						stripVisible={stripVisible} onToggleStrip={() => setStripVisible(!stripVisible)}
 						publishRequested={publishRequested}
 						onPublishHandled={() => setPublishRequested(false)}
 						initialTarget={galleryTarget}
@@ -271,6 +278,7 @@ function AppContent() {
 				)}
 				{screen === 'search' && (
 					<SearchScreen journal={journal} navigation={navigation} settings={settings}
+						stripVisible={stripVisible} onToggleStrip={() => setStripVisible(!stripVisible)}
 						query={searchText} onQuery={setSearchText} onGoToDirectory={handleGoToDirectory} />
 				)}
 				{screen === 'admin' && canSeeAdminTab && (journal ? (
