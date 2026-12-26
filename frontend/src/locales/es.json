@@ -31,6 +31,18 @@
     "admin": "Administración"
   },
   "journal": {
+    "filterTags": "Filtrar etiquetas",
+    "noTags": "No se encontraron etiquetas",
+    "destination": "Destino",
+    "currentFolder": "Carpeta actual",
+    "dropMedia": "Suelta fotos o vídeos aquí, o {{browseAction}}",
+    "uploadHint": "La carga comienza al seleccionar los archivos.",
+    "advanced": "Búsqueda avanzada",
+    "clear": "Borrar filtros",
+    "more": "Ver más",
+    "emptySearch": "Elige un filtro o escribe al menos cuatro caracteres.",
+    "shareResults": "Compartir resultados",
+    "filters": "Filtros",
     "loadError": "No se pudieron cargar las carpetas.",
     "searchHint": "Buscar en mis fotos",
     "folders": "Carpetas",

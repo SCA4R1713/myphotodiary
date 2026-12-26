@@ -665,13 +665,15 @@ export function GalleryScreen({
 				</div>
 			</div>
 
-			<Popup open={openPopup === 'upload'} onClose={() => setOpenPopup(null)} title={t('gallery.publishPictures')}>
-				<Uploader currentDirectoryPath={selectedPath} onImported={handleImported} />
+			<Popup open={openPopup === 'upload'} onClose={() => setOpenPopup(null)} title={t('gallery.publishPictures')} journalTitle={journal && t('gallery.publishPictures')}>
+				<Uploader journal={journal} currentDirectoryPath={selectedPath} onImported={handleImported} />
 			</Popup>
 
 			{directory != null && (
-				<Popup open={openPopup === 'sequence'} onClose={() => setOpenPopup(null)}>
+				<Popup open={openPopup === 'sequence'} onClose={() => setOpenPopup(null)}
+					journalTitle={journal && t('journal.editSequence')} side preview={currentImage} error={error}>
 					<DirectoryDetailPanel
+						journal={journal}
 						directory={directory}
 						allAttributes={allAttributes}
 						assignableGroupNames={assignableGroupNames}
@@ -688,8 +690,9 @@ export function GalleryScreen({
 			)}
 
 			{currentImage != null && (
-				<Popup open={openPopup === 'image'} onClose={() => setOpenPopup(null)}>
-					<ImageEditForm image={currentImage} onUpdate={handleUpdateImage} allAttributes={allAttributes} onMove={handleMoveImage} />
+				<Popup open={openPopup === 'image'} onClose={() => setOpenPopup(null)}
+					journalTitle={journal && t('journal.editDetails')} side preview={currentImage} error={error}>
+					<ImageEditForm journal={journal} image={currentImage} onUpdate={handleUpdateImage} allAttributes={allAttributes} onMove={handleMoveImage} />
 				</Popup>
 			)}
 

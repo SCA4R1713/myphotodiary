@@ -31,6 +31,18 @@
     "admin": "Admin"
   },
   "journal": {
+    "filterTags": "Filter tags",
+    "noTags": "No matching tags",
+    "destination": "Destination",
+    "currentFolder": "Current folder",
+    "dropMedia": "Drop photos or videos here, or {{browseAction}}",
+    "uploadHint": "Uploads start as soon as you select files.",
+    "advanced": "Advanced search",
+    "clear": "Clear filters",
+    "more": "Load more",
+    "emptySearch": "Choose a filter or enter at least four characters.",
+    "shareResults": "Share results",
+    "filters": "Filters",
     "loadError": "Unable to load folders.",
     "searchHint": "Search my photos",
     "folders": "Folders",

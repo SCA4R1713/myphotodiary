@@ -31,9 +31,15 @@
  */
 import { useTranslation } from 'react-i18next';
 
-export function Popup({ open, onClose, title, children, className }) {
+// The opt-in desktop preview keeps the legacy forms inside a native dialog.
+import { JournalDialog } from './JournalDialog';
+
+export function Popup({ open, onClose, title, children, className, journalTitle, preview, side, error }) {
 	const { t } = useTranslation();
 	if (!open) return null;
+	if (journalTitle) {
+		return <JournalDialog error={error} title={journalTitle} preview={preview} side={side} onClose={onClose}>{children}</JournalDialog>;
+	}
 
 	// Backdrop and popup are SIBLINGS, not parent/child - same as legacy's
 	// separate #popup_background/#popup divs. CSS `opacity` applies to an

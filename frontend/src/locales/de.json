@@ -31,6 +31,18 @@
     "admin": "Verwaltung"
   },
   "journal": {
+    "filterTags": "Tags filtern",
+    "noTags": "Keine passenden Tags",
+    "destination": "Ziel",
+    "currentFolder": "Aktueller Ordner",
+    "dropMedia": "Fotos oder Videos hier ablegen oder {{browseAction}}",
+    "uploadHint": "Der Upload beginnt direkt nach der Dateiauswahl.",
+    "advanced": "Erweiterte Suche",
+    "clear": "Filter löschen",
+    "more": "Mehr anzeigen",
+    "emptySearch": "Wähle einen Filter oder gib mindestens vier Zeichen ein.",
+    "shareResults": "Ergebnisse teilen",
+    "filters": "Filter",
     "loadError": "Ordner konnten nicht geladen werden.",
     "searchHint": "Meine Fotos durchsuchen",
     "folders": "Ordner",

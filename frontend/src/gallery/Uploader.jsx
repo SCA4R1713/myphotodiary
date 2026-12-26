@@ -14,6 +14,7 @@
  * limitations under the License.
  ******************************************************************************/
 
+import { ImportDestination } from './JournalDialog';
 import { useState } from 'react';
 import { FilePond } from 'react-filepond';
 import 'filepond/dist/filepond.min.css';
@@ -51,7 +52,8 @@ import { isValidSequenceName } from './sequenceName';
  * time FilePond needs, not a hang - give it a few seconds before concluding
  * an upload failed.
  */
-export function Uploader({ currentDirectoryPath, onImported }) {
+// V3 presents the two existing import modes explicitly.
+export function Uploader({ currentDirectoryPath, onImported, journal = false }) {
 	const { t } = useTranslation();
 	const [sortAndCreate, setSortAndCreate] = useState(true);
 	const [subDirName, setSubDirName] = useState('');
@@ -120,34 +122,42 @@ export function Uploader({ currentDirectoryPath, onImported }) {
 
 	return (
 		<div className="uploader">
-			<div className="import-options">
-				<label className="import-option">
-					<input type="checkbox" checked={sortAndCreate} onChange={(e) => setSortAndCreate(e.target.checked)} />
-					{sortAndCreate ? (
-						t('upload.sortAndCreateSequence')
-					) : (
-						<>
-							{t('upload.storeInCurrentPathPrefix')}
-							{/* currentDirectoryPath is '' at the root itself, not "nothing
-							    selected" (GalleryScreen's own selectedPath starts at '',
-							    and the root is a real Directory row) - reuses the same
-							    label as DirectoryTree's own root row instead of a "select
-							    a directory" hint that was never actually correct here,
-							    25/09/2026 explicit ask. */}
-							<strong>{currentDirectoryPath || t('directoryTree.root')}</strong>
-						</>
-					)}
-					{sortAndCreate && (
-						<input
-							className="sequence-name-input"
-							placeholder={t('upload.sequenceNamePlaceholder')}
-							value={subDirName}
-							onChange={(e) => setSubDirName(e.target.value)}
-							onClick={(e) => e.stopPropagation()}
-						/>
-					)}
-				</label>
-			</div>
+			{journal ? (
+				<>
+					<ImportDestination automatic={sortAndCreate} onAutomatic={setSortAndCreate}
+						path={currentDirectoryPath} name={subDirName} onName={setSubDirName} />
+					<p className="journal-upload-hint">{t('journal.uploadHint')}</p>
+				</>
+			) : (
+				<div className="import-options">
+					<label className="import-option">
+						<input type="checkbox" checked={sortAndCreate} onChange={(e) => setSortAndCreate(e.target.checked)} />
+						{sortAndCreate ? (
+							t('upload.sortAndCreateSequence')
+						) : (
+							<>
+								{t('upload.storeInCurrentPathPrefix')}
+								{/* currentDirectoryPath is '' at the root itself, not "nothing
+								    selected" (GalleryScreen's own selectedPath starts at '',
+								    and the root is a real Directory row) - reuses the same
+								    label as DirectoryTree's own root row instead of a "select
+								    a directory" hint that was never actually correct here,
+								    25/09/2026 explicit ask. */}
+								<strong>{currentDirectoryPath || t('directoryTree.root')}</strong>
+							</>
+						)}
+						{sortAndCreate && (
+							<input
+								className="sequence-name-input"
+								placeholder={t('upload.sequenceNamePlaceholder')}
+								value={subDirName}
+								onChange={(e) => setSubDirName(e.target.value)}
+								onClick={(e) => e.stopPropagation()}
+							/>
+						)}
+					</label>
+				</div>
+			)}
 			<FilePond
 				allowMultiple
 				// image/*, not a fixed jpg/png list - photos already accept
@@ -162,7 +172,7 @@ export function Uploader({ currentDirectoryPath, onImported }) {
 				// The actual reason (server refusal, video too long for the size
 				// limit...) rather than FilePond's generic "Error during upload".
 				labelFileProcessingError={(err) => err?.body || 'Error during upload'}
-				labelIdle={t('upload.dropHere', { browseAction: `<span class="filepond--label-action">${t('upload.browse')}</span>` })}
+				labelIdle={t(journal ? 'journal.dropMedia' : 'upload.dropHere', { browseAction: `<span class="filepond--label-action">${t('upload.browse')}</span>` })}
 			/>
 			{Object.entries(compressing).map(([name, fraction]) => (
 				<p key={name} className="upload-compressing">

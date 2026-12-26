@@ -31,6 +31,18 @@
     "admin": "Administration"
   },
   "journal": {
+    "filterTags": "Filtrer les tags",
+    "noTags": "Aucun tag trouvé",
+    "destination": "Destination",
+    "currentFolder": "Dossier actuel",
+    "dropMedia": "Déposez des photos ou vidéos ici, ou {{browseAction}}",
+    "uploadHint": "L’envoi démarre dès la sélection des fichiers.",
+    "advanced": "Recherche avancée",
+    "clear": "Effacer les filtres",
+    "more": "Afficher la suite",
+    "emptySearch": "Choisissez un filtre ou saisissez au moins quatre caractères.",
+    "shareResults": "Partager les résultats",
+    "filters": "Filtres",
     "loadError": "Impossible de charger les dossiers.",
     "searchHint": "Rechercher dans mes photos",
     "folders": "Dossiers",

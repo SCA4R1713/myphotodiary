@@ -15,6 +15,7 @@
  ******************************************************************************/
 
 import { useEffect, useState } from 'react';
+import { JournalTags } from './JournalTags';
 import { useTranslation } from 'react-i18next';
 import { ImageMoveForm } from './ImageMoveForm';
 import { StarRating } from './StarRating';
@@ -59,7 +60,8 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * `onMove` (19/10/2026): when given, adds the Rename / Move action
  * (ImageMoveForm).
  */
-export function ImageEditForm({ image, onUpdate, allAttributes, onMove }) {
+// V3 keeps the same attribute updates behind a filterable checklist.
+export function ImageEditForm({ journal = false, image, onUpdate, allAttributes, onMove }) {
 	const { t, i18n } = useTranslation();
 	const [description, setDescription] = useState(image.description ?? '');
 	const [downloading, setDownloading] = useState(false);
@@ -143,24 +145,31 @@ export function ImageEditForm({ image, onUpdate, allAttributes, onMove }) {
 				{t('imageEdit.rating')}
 				<StarRating rating={image.rating} onChange={(rating) => onUpdate({ rating })} />
 			</label>
-			<label className="directory-detail-attributes">
-				{t('imageEdit.tags')}
-				<select multiple size={8} className="tag-multiselect" value={image.attributeNames ?? []} onChange={handleAttributesChange}>
-					{sortedAttributes.map((a) => (
-						<option key={a.id} value={a.name}>
-							{a.name}
-						</option>
-					))}
-				</select>
+			<div className="directory-detail-attributes">
+				{journal ? (
+					<JournalTags title={t('imageEdit.tags')} attributes={sortedAttributes}
+						selected={image.attributeNames ?? []} onChange={(attributeNames) => onUpdate({ attributeNames })} />
+				) : (
+					<label>
+						{t('imageEdit.tags')}
+						<select multiple size={8} className="tag-multiselect" value={image.attributeNames ?? []} onChange={handleAttributesChange}>
+							{sortedAttributes.map((a) => (
+								<option key={a.id} value={a.name}>
+									{a.name}
+								</option>
+							))}
+						</select>
+					</label>
+				)}
 				<form onSubmit={handleAddNewTag} className="new-tag-form">
 					<input placeholder={t('imageEdit.newTagPlaceholder')} value={newTagName} onChange={(e) => setNewTagName(e.target.value)} />
 					<button type="submit">{t('tags.add')}</button>
 				</form>
-			</label>
+			</div>
 			{error && <p className="form-error">{error}</p>}
 			<div className="gallery-popup-actions">
 				<button type="button" onClick={handleDownload} disabled={downloading}>
-					{downloading ? t('imageEdit.downloading') : t('imageEdit.download')}
+					{downloading ? t('imageEdit.downloading') : t(journal ? 'search.downloadCurrentOriginal' : 'imageEdit.download')}
 				</button>
 				{onMove && !moveOpen && (
 					<button type="button" onClick={() => setMoveOpen(true)}>

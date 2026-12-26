@@ -63,7 +63,7 @@ export function JournalDetails({ directory, image, onSequence, onImage }) {
 	);
 }
 
-export function JournalGrid({ images, currentId, onSelect, directory, onSequence }) {
+export function JournalGrid({ images, currentId, onSelect, directory, onSequence, children }) {
 	const { t, i18n } = useTranslation();
 	// Thumbnails share the application's origin and session cookie. Native lazy
 	// loading avoids starting a fetch for every item in a large sequence.
@@ -89,6 +89,7 @@ export function JournalGrid({ images, currentId, onSelect, directory, onSequence
 					</button>
 				))}
 			</div>
+			{children}
 		</div>
 	);
 }

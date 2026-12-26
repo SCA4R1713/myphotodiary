@@ -15,6 +15,7 @@
  ******************************************************************************/
 
 import { useEffect, useState } from 'react';
+import { JournalTags } from './JournalTags';
 import { useTranslation } from 'react-i18next';
 import { isValidSequenceName } from './sequenceName';
 import { useForbiddenAwareError } from '../temporaryMessage';
@@ -65,7 +66,8 @@ const MONTH_YEAR = /^(\d{1,2})\/(\d{4})$/;
  * Rendered inside a <Popup> by the caller - this component only owns the
  * form content, not the overlay/backdrop/centering.
  */
-export function DirectoryDetailPanel({ directory, allAttributes, assignableGroupNames = [], onUpdate, onRename }) {
+// V3 keeps the same attribute updates behind a filterable checklist.
+export function DirectoryDetailPanel({ journal = false, directory, allAttributes, assignableGroupNames = [], onUpdate, onRename }) {
 	const { t } = useTranslation();
 	const [description, setDescription] = useState(directory.description ?? '');
 	const [newName, setNewName] = useState('');
@@ -208,20 +210,27 @@ export function DirectoryDetailPanel({ directory, allAttributes, assignableGroup
 				</label>
 			)}
 
-			<label className="directory-detail-attributes">
-				{t('directoryDetail.tags')}
-				<select multiple size={8} className="tag-multiselect" value={directory.attributeNames ?? []} onChange={handleAttributesChange}>
-					{sortedAttributes.map((a) => (
-						<option key={a.id} value={a.name}>
-							{a.name}
-						</option>
-					))}
-				</select>
+			<div className="directory-detail-attributes">
+				{journal ? (
+					<JournalTags title={t('directoryDetail.tags')} attributes={sortedAttributes}
+						selected={directory.attributeNames ?? []} onChange={(attributeNames) => onUpdate({ attributeNames })} />
+				) : (
+					<label>
+						{t('directoryDetail.tags')}
+						<select multiple size={8} className="tag-multiselect" value={directory.attributeNames ?? []} onChange={handleAttributesChange}>
+							{sortedAttributes.map((a) => (
+								<option key={a.id} value={a.name}>
+									{a.name}
+								</option>
+							))}
+						</select>
+					</label>
+				)}
 				<form onSubmit={handleAddNewTag} className="new-tag-form">
 					<input placeholder={t('directoryDetail.newTagPlaceholder')} value={newTagName} onChange={(e) => setNewTagName(e.target.value)} />
 					<button type="submit">{t('tags.add')}</button>
 				</form>
-			</label>
+			</div>
 
 			<div className="gallery-popup-actions">
 				{renaming ? (

@@ -203,7 +203,7 @@ function AppContent() {
 		return <LoginForm />;
 	}
 
-	const preview = journal && screen === 'gallery';
+	const preview = journal && (screen === 'gallery' || screen === 'search');
 	const account = (
 		<div className="nav-account">
 			<LanguageSwitcher />
@@ -215,7 +215,7 @@ function AppContent() {
 
 	return (
 		<div className={`app-shell app-shell-with-footer${preview ? ' journal-shell' : ''}${preview && journalDark ? ' journal-dark' : ''}`}>
-			{!preview && (
+			{(!preview || screen === 'search') && (
 				<nav className="screen-nav">
 					<TabBar
 						tabs={[
@@ -243,7 +243,7 @@ function AppContent() {
 						onInitialTargetConsumed={() => setGalleryTarget(null)}
 					/>
 				)}
-				{screen === 'search' && <SearchScreen initialText={searchText} onGoToDirectory={handleGoToDirectory} />}
+				{screen === 'search' && <SearchScreen journal={journal} initialText={searchText} onGoToDirectory={handleGoToDirectory} />}
 				{screen === 'admin' && canSeeAdminTab && <UserTable isAdmin={isAdmin} />}
 			</div>
 			{/* Single 40px bottom band carrying "Powered by" + the banner

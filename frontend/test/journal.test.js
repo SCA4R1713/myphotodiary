@@ -141,3 +141,41 @@ test('the folder browser distinguishes loading, empty and failed lists', async (
 	assert.ok(render({ nodes: [] }).includes(i18n.t('directoryTree.noDirectories')));
 	assert.ok(render({ error: true }).includes(i18n.t('journal.loadError')));
 });
+
+test('tag filtering matches accents without changing the saved names or hidden selections', async () => {
+	const { matchingTags, JournalTags } = await vite.ssrLoadModule('/src/gallery/JournalTags.jsx');
+	const attributes = [{ id: 1, name: 'Été' }, { id: 2, name: 'Plage' }];
+	assert.deepEqual(matchingTags(attributes, ' ETE '), [attributes[0]]);
+	const html = renderToStaticMarkup(createElement(JournalTags, {
+		title: 'Tags', attributes, selected: ['Été', 'Plage'], filter: 'ete',
+	}));
+	assert.match(html, /\(2\).*type="checkbox" checked="".*Été/);
+	assert.doesNotMatch(html, /Plage/);
+});
+
+test('both import destinations stay visible and the manual mode hides the name field', async () => {
+	const { ImportDestination } = await vite.ssrLoadModule('/src/gallery/JournalDialog.jsx');
+	const render = (automatic) => renderToStaticMarkup(createElement(ImportDestination, {
+		automatic, name: 'Trip', path: '2026/07/Sea',
+	}));
+	assert.match(render(true), /type="radio".*checked="".*sequence-name-input.*Trip.*2026\/07\/Sea/);
+	assert.match(render(false), /type="radio".*type="radio".*checked="".*2026\/07\/Sea/);
+	assert.doesNotMatch(render(false), /sequence-name-input/);
+});
+
+test('only preview dialogs get a photo preview and the new close button', async () => {
+	const { Popup } = await vite.ssrLoadModule('/src/gallery/Popup.jsx');
+	const render = (journalTitle) => renderToStaticMarkup(createElement(Popup, {
+		open: true, journalTitle, preview: image, side: true,
+	}, 'Form content'));
+	assert.match(render('Edit'), /<dialog.*journal-side.*<button.*journal-preview.*Form content/);
+	assert.match(render(null), /gallery-popup-backdrop.*legacy\/close-icon.png.*Form content/);
+	assert.doesNotMatch(render(null), /<dialog/);
+});
+
+test('search grid can display pagination without an event heading', () => {
+	const html = renderToStaticMarkup(createElement(JournalGrid, { images: [image] },
+		createElement('button', null, 'More results')));
+	assert.match(html, /Waves.*More results/);
+	assert.doesNotMatch(html, /journal-intro/);
+});

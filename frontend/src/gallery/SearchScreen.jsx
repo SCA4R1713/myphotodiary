@@ -15,6 +15,7 @@
  ******************************************************************************/
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { JournalTags } from './JournalTags';
 import { useTranslation } from 'react-i18next';
 import { galleryApi } from '../api/gallery';
 import { attributeApi, directoryTreeApi, groupApi, meApi, searchApi } from '../api/navigation';
@@ -22,6 +23,8 @@ import { shareApi } from '../api/share';
 import { appSettingsApi } from '../api/appSettings';
 import { copyTextToClipboard } from '../clipboard';
 import { DirectoryDetailPanel } from './DirectoryDetailPanel';
+import { JournalDetails, JournalGrid } from './Journal';
+import { JournalIcon } from './JournalNav';
 import { Filmstrip } from './Filmstrip';
 import { ImageEditForm } from './ImageEditForm';
 import { ImageViewer } from './ImageViewer';
@@ -88,7 +91,9 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * prompting the user to actually filter something.
  */
 // Gallery 3.0 may prefill the existing search; the same debounce and permissions apply.
-export function SearchScreen({ onGoToDirectory, initialText = '' }) {
+export function SearchScreen({ onGoToDirectory, initialText = '', journal = false }) {
+	const [grid, setGrid] = useState(true);
+	const [stripVisible, setStripVisible] = useState(true);
 	const { t } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
 	const [videoSharingAllowed, setVideoSharingAllowed] = useState(false);
@@ -99,6 +104,7 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 			.catch(() => setVideoSharingAllowed(false));
 	}, []);
 	const [allAttributes, setAllAttributes] = useState([]);
+	const [tagFilter, setTagFilter] = useState('');
 	const [selectedAttributes, setSelectedAttributes] = useState([]);
 	const [minRating, setMinRating] = useState('');
 	// Date-range filter (legacy queryEditPopup's #fromDate/#toDate, "since"/
@@ -224,8 +230,10 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 
 	const runSearch = useCallback(
 		async (targetPage) => {
-			if (fetchingPageRef.current === targetPage) return;
-			fetchingPageRef.current = targetPage;
+			if (fetchingPageRef.current) return;
+			// A new filter set invalidates this token, even if both requests are page zero.
+			const request = {};
+			fetchingPageRef.current = request;
 			setLoading(true);
 			setError(null);
 			try {
@@ -239,6 +247,7 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 				group: group || null,
 					page: targetPage,
 				});
+				if (fetchingPageRef.current !== request) return;
 				setImages((prev) => (targetPage === 0 ? result.images : [...prev, ...result.images]));
 				setPage(result.page);
 				setHasMore(result.hasMore);
@@ -247,10 +256,12 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 					setCurrentId(result.images[0]?.id ?? null);
 				}
 			} catch (err) {
-				reportError(err);
+				if (fetchingPageRef.current === request) reportError(err);
 			} finally {
-				setLoading(false);
-				fetchingPageRef.current = null;
+				if (fetchingPageRef.current === request) {
+					setLoading(false);
+					fetchingPageRef.current = null;
+				}
 			}
 		},
 		[selectedAttributes, minRating, fromDate, toDate, debouncedText, mediaType, group],
@@ -274,13 +285,18 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 	// over from a previous, now-abandoned set of filters rather than leaving
 	// them on screen looking like they still match nothing selected.
 	useEffect(() => {
-		if (!hasCriteria) {
+		fetchingPageRef.current = null;
+		setGrid(true);
+		if (journal || !hasCriteria) {
 			setImages([]);
 			setCurrentId(null);
 			setPage(0);
 			setHasMore(false);
 			setTotalCount(null);
 			setError(null);
+		}
+		if (!hasCriteria) {
+			setLoading(false);
 			return;
 		}
 		runSearch(0);
@@ -307,10 +323,13 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 			return;
 		}
 		if (directory?.id === currentImage.directoryId) return;
+		let cancelled = false;
+		setDirectory(null);
 		directoryTreeApi
 			.byId(currentImage.directoryId)
-			.then(setDirectory)
-			.catch(reportError);
+			.then((result) => { if (!cancelled) setDirectory(result); })
+			.catch((err) => { if (!cancelled) reportError(err); });
+		return () => { cancelled = true; };
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [currentImage?.directoryId]);
 
@@ -591,13 +610,33 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 		}
 	}
 
+	function clearFilters() {
+		setText('');
+		setDebouncedText('');
+		setFromDate('');
+		setToDate('');
+		setMinRating('');
+		setMediaType('');
+		setGroup('');
+		setTagFilter('');
+		setSelectedAttributes([]);
+	}
+
+	const showGrid = journal && grid;
+	const currentDirectory = directory?.id === currentImage?.directoryId ? directory : null;
 	return (
-		<div className="search-screen">
+		<div className={journal ? 'search-screen journal-gallery journal-search' : 'search-screen'}>
 			{error && <p className="form-error">{error}</p>}
 			{shareFeedback && <p className={shareFeedback.warning ? 'share-warning' : 'copy-feedback'}>{shareFeedback.message}</p>}
 
 			<div className="gallery-layout">
 				<aside className="gallery-sidebar">
+					{journal && (
+						<div className="journal-filter-title">
+							<h2>{t('journal.filters')}</h2>
+							<button type="button" onClick={clearFilters}>{t('journal.clear')}</button>
+						</div>
+					)}
 					{/* Moved here from a horizontal bar along the top edge
 					    (explicit ask, 11/09/2026) - every criterion now stacks in
 					    this sidebar instead, ahead of the two download buttons
@@ -607,16 +646,21 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 						{t('search.text')}
 						<input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('search.textPlaceholder')} />
 					</label>
-					<label className="search-attributes">
-						{t('search.tags')}
-						<select multiple size={8} className="tag-multiselect" value={selectedAttributes} onChange={handleAttributesChange}>
-							{sortedAttributes.map((a) => (
-								<option key={a.id} value={a.name}>
-									{a.name}
-								</option>
-							))}
-						</select>
-					</label>
+					{journal ? (
+						<JournalTags title={t('search.tags')} attributes={sortedAttributes} selected={selectedAttributes}
+							onChange={setSelectedAttributes} filter={tagFilter} onFilter={setTagFilter} />
+					) : (
+						<label className="search-attributes">
+							{t('search.tags')}
+							<select multiple size={8} className="tag-multiselect" value={selectedAttributes} onChange={handleAttributesChange}>
+								{sortedAttributes.map((a) => (
+									<option key={a.id} value={a.name}>
+										{a.name}
+									</option>
+								))}
+							</select>
+						</label>
+					)}
 					<label className="search-min-rating">
 						{t('search.minimumRating')}
 						<StarRating rating={minRating === '' ? -1 : Number(minRating)} onChange={handleMinRatingClick} />
@@ -694,47 +738,90 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 				</aside>
 
 				<div className="gallery-main">
-					{totalCount != null && (
+					{journal && (
+						<div className="journal-results-bar">
+							<h1>{totalCount == null ? t('journal.advanced') : t('search.matchCount', { count: totalCount })}</h1>
+							{images.length > 0 && (
+								<>
+									<button type="button" onClick={handleShareSearchResult} disabled={loading}>
+										{t('journal.shareResults')}
+									</button>
+									{!grid && (
+										<button type="button" aria-expanded={stripVisible} onClick={() => setStripVisible(!stripVisible)}
+											aria-label={t(stripVisible ? 'journal.hideStrip' : 'journal.showStrip')}>
+											<JournalIcon name="strip" />
+										</button>
+									)}
+									<button type="button" onClick={() => setGrid(!grid)}>
+										<JournalIcon name="gallery" />{t(grid ? 'journal.viewer' : 'journal.grid')}
+									</button>
+								</>
+							)}
+						</div>
+					)}
+					{!journal && totalCount != null && (
 						<p className="search-result-count">{t('search.matchCount', { count: totalCount })}</p>
 					)}
-					<div className="gallery-body">
-						<ImageViewer
-							image={currentImage}
-							hasPrevious={currentIndex > 0}
-							hasNext={currentIndex >= 0 && currentIndex < images.length - 1}
-							onPrevious={() => setCurrentId(images[currentIndex - 1].id)}
-							onNext={() => setCurrentId(images[currentIndex + 1].id)}
-							onGoToDirectory={handleGoToGalleryDirectory}
-							onCopySequenceLink={handleShareSearchResult}
-							copySequenceLinkTitle={t('search.copySearchLink')}
-							onCopyImageLink={handleCopyImageLink}
-							videoSharingAllowed={videoSharingAllowed}
-							showCommentButton={false}
-							disableShortcuts={openPopup !== null}
-							slideShowIntervalMs={slideShowIntervalMs ?? undefined}
-							postItFadeDelayMs={postItFadeDelayMs ?? undefined}
-							sequenceDescription={directory?.description}
-							onOpenSequencePopup={() => directory && setOpenPopup('sequence')}
-							onOpenImagePopup={() => currentImage && setOpenPopup('image')}
-							nextImage={currentIndex >= 0 && currentIndex < images.length - 1 ? images[currentIndex + 1] : null}
-							emptyImageSrc="/legacy/default.png"
-							emptyMessage={t('imageViewer.noMatches')}
-						/>
-						<Filmstrip
-							images={images}
-							currentId={currentId}
-							onSelect={setCurrentId}
-							onEndReached={handleEndReached}
-							hasMore={hasMore}
-							loadingMore={loading}
-						/>
-					</div>
+					{showGrid ? (
+						<JournalGrid images={images} currentId={currentId} onSelect={(id) => { setCurrentId(id); setGrid(false); }}>
+							{!images.length && !error && (
+								<p role="status" className="journal-search-state">
+									<JournalIcon name="search" />
+									{loading ? t('common.loading') : t(hasCriteria ? 'imageViewer.noMatches' : 'journal.emptySearch')}
+								</p>
+							)}
+							{hasMore && (
+								<button type="button" className="journal-more" onClick={handleEndReached} disabled={loading}>
+									{t(loading ? 'common.loading' : 'journal.more')}
+								</button>
+							)}
+						</JournalGrid>
+					) : (
+						<div className="gallery-body">
+							<ImageViewer
+								image={currentImage}
+								hasPrevious={currentIndex > 0}
+								hasNext={currentIndex >= 0 && currentIndex < images.length - 1}
+								onPrevious={() => setCurrentId(images[currentIndex - 1].id)}
+								onNext={() => setCurrentId(images[currentIndex + 1].id)}
+								onGoToDirectory={handleGoToGalleryDirectory}
+								onCopySequenceLink={handleShareSearchResult}
+								copySequenceLinkTitle={t('search.copySearchLink')}
+								onCopyImageLink={handleCopyImageLink}
+								videoSharingAllowed={videoSharingAllowed}
+								showCommentButton={false}
+								disableShortcuts={openPopup !== null}
+								slideShowIntervalMs={slideShowIntervalMs ?? undefined}
+								postItFadeDelayMs={postItFadeDelayMs ?? undefined}
+								sequenceDescription={currentDirectory?.description}
+								onOpenSequencePopup={() => currentDirectory && setOpenPopup('sequence')}
+								onOpenImagePopup={() => currentImage && setOpenPopup('image')}
+								nextImage={currentIndex >= 0 && currentIndex < images.length - 1 ? images[currentIndex + 1] : null}
+								emptyImageSrc="/legacy/default.png"
+								emptyMessage={t('imageViewer.noMatches')}
+							/>
+							{(!journal || stripVisible) && <Filmstrip
+								images={images}
+								currentId={currentId}
+								onSelect={setCurrentId}
+								onEndReached={handleEndReached}
+								hasMore={hasMore}
+								loadingMore={loading}
+							/>}
+						</div>
+					)}
+					{journal && !grid && currentDirectory && currentImage && (
+						<JournalDetails directory={currentDirectory} image={currentImage}
+							onSequence={() => setOpenPopup('sequence')} onImage={() => setOpenPopup('image')} />
+					)}
 				</div>
 			</div>
 
 			{directory != null && (
-				<Popup open={openPopup === 'sequence'} onClose={() => setOpenPopup(null)}>
+				<Popup open={openPopup === 'sequence'} onClose={() => setOpenPopup(null)}
+					journalTitle={journal && t('journal.editSequence')} side preview={currentImage} error={error}>
 					<DirectoryDetailPanel
+						journal={journal}
 						directory={directory}
 						allAttributes={allAttributes}
 						assignableGroupNames={assignableGroupNames}
@@ -751,8 +838,9 @@ export function SearchScreen({ onGoToDirectory, initialText = '' }) {
 			)}
 
 			{currentImage != null && (
-				<Popup open={openPopup === 'image'} onClose={() => setOpenPopup(null)}>
-					<ImageEditForm image={currentImage} onUpdate={handleUpdateImage} allAttributes={allAttributes} onMove={handleMoveImage} />
+				<Popup open={openPopup === 'image'} onClose={() => setOpenPopup(null)}
+					journalTitle={journal && t('journal.editDetails')} side preview={currentImage} error={error}>
+					<ImageEditForm journal={journal} image={currentImage} onUpdate={handleUpdateImage} allAttributes={allAttributes} onMove={handleMoveImage} />
 				</Popup>
 			)}
 		</div>
