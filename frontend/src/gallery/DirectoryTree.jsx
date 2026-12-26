@@ -14,6 +14,7 @@
  * limitations under the License.
  ******************************************************************************/
 
+// Modified for the optional Gallery 3.0 month labels.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { directoryTreeApi } from '../api/navigation';
@@ -52,7 +53,7 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * stale. Children keep their own expanded/loaded state across the refresh
  * (same `key`), unlike the full remount GalleryScreen does after an import.
  */
-export function DirectoryTree({ selectedPath, onSelect, onSelectRoot, expandToPath, refreshPath }) {
+export function DirectoryTree({ selectedPath, onSelect, onSelectRoot, expandToPath, refreshPath, labelForPath }) {
 	const { t } = useTranslation();
 	const [rootNodes, setRootNodes] = useState(null);
 	const [error, setError] = useState(null);
@@ -95,6 +96,7 @@ export function DirectoryTree({ selectedPath, onSelect, onSelectRoot, expandToPa
 						onSelect={onSelect}
 						expandToPath={expandToPath}
 						refreshPath={refreshPath}
+						labelForPath={labelForPath}
 					/>
 				))
 			)}
@@ -102,7 +104,7 @@ export function DirectoryTree({ selectedPath, onSelect, onSelectRoot, expandToPa
 	);
 }
 
-function TreeNode({ node, depth, selectedPath, onSelect, expandToPath, refreshPath }) {
+function TreeNode({ node, depth, selectedPath, onSelect, expandToPath, refreshPath, labelForPath }) {
 	const { t } = useTranslation();
 	const [expanded, setExpanded] = useState(false);
 	const [children, setChildren] = useState(null);
@@ -177,7 +179,7 @@ function TreeNode({ node, depth, selectedPath, onSelect, expandToPath, refreshPa
 				<span className="tree-toggle" onClick={toggleCollapse}>
 					{loading ? '…' : expanded ? '▾' : '▸'}
 				</span>
-				<span className="tree-title">{node.name}</span>
+				<span className="tree-title">{labelForPath ? labelForPath(node.path) : node.name}</span>
 				{node.imageCount > 0 && <span className="tree-count">{node.imageCount}</span>}
 			</div>
 			{/* Only worth flagging when there's truly nothing under this node -
@@ -199,6 +201,7 @@ function TreeNode({ node, depth, selectedPath, onSelect, expandToPath, refreshPa
 						onSelect={onSelect}
 						expandToPath={expandToPath}
 						refreshPath={refreshPath}
+						labelForPath={labelForPath}
 					/>
 				))}
 		</div>

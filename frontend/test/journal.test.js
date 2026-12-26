@@ -50,3 +50,18 @@ test('preview labels are available in all supported languages', () => {
 		assert.deepEqual(labels(language), labels('en'));
 	}
 });
+
+test('only calendar month segments are localized', async () => {
+	const { folderLabel } = await import('../src/gallery/journalPath.js');
+	assert.equal(folderLabel('2026/07', 'fr'), 'juillet');
+	assert.equal(folderLabel('2026/07', 'de'), 'Juli');
+	assert.equal(folderLabel('2026/07/01', 'en'), '01');
+	assert.equal(folderLabel('Family/11', 'en'), '11');
+	assert.equal(folderLabel('2026/13', 'en'), '13');
+});
+
+test('the breadcrumb offers only ancestors as navigation targets', async () => {
+	const { JournalToolbar } = await vite.ssrLoadModule('/src/gallery/Journal.jsx');
+	const html = renderToStaticMarkup(createElement(JournalToolbar, { path: '2026/07/Sea' }));
+	assert.match(html, /Root<\/button>.*2026<\/button>.*July<\/button>.*aria-current="page">Sea/);
+});

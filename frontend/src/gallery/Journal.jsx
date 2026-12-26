@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useTranslation } from 'react-i18next';
+import { folderLabel } from './journalPath';
 import './journal.css';
 
 function Tags({ names }) {
@@ -73,6 +74,34 @@ export function JournalGrid({ images, currentId, onSelect }) {
 					<span className="journal-facts"><DateTaken date={image.captureDate} /><Rating image={image} /></span>
 				</button>
 			))}
+		</div>
+	);
+}
+
+export function JournalToolbar({ path, onNavigate, hasImages, grid, onToggle }) {
+	const { t, i18n } = useTranslation();
+	const parts = path ? path.split('/') : [];
+	const paths = ['', ...parts.map((_, i) => parts.slice(0, i + 1).join('/'))];
+	return (
+		<div className="journal-toolbar">
+			<nav aria-label={t('nav.gallery')}>
+				{paths.map((value) => {
+					const label = value ? folderLabel(value, i18n.language) : t('directoryTree.root');
+					return value === path ? (
+						<strong key={value} aria-current="page">{label}</strong>
+					) : (
+						<button key={value} type="button" onClick={() => onNavigate(value)}>{label}</button>
+					);
+				})}
+			</nav>
+			{hasImages && (
+				<button type="button" onClick={onToggle}>
+					<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+						{grid ? <path d="M1 2h14v12H1z M1 12l5-5 3 3 2-2 4 4" /> : <path d="M1 1h5v5H1z M10 1h5v5h-5z M1 10h5v5H1z M10 10h5v5h-5z" />}
+					</svg>
+					{t(grid ? 'journal.viewer' : 'journal.grid')}
+				</button>
+			)}
 		</div>
 	);
 }

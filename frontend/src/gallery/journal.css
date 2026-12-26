@@ -149,3 +149,37 @@
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
+
+.journal-toolbar, .journal-toolbar nav, .journal-toolbar > button {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.journal-toolbar {
+	justify-content: space-between;
+	padding: 0.55rem 1rem;
+	border-bottom: 1px solid var(--journal-line);
+}
+
+.journal-toolbar nav {
+	min-width: 0;
+	overflow-x: auto;
+	white-space: nowrap;
+}
+
+.journal-toolbar > button {
+	flex-shrink: 0;
+}
+
+.app-shell .journal-gallery .gallery-layout .journal-toolbar nav button {
+	border: none;
+	padding: 0.45rem 0.2rem;
+	color: var(--mpd-accent);
+}
+
+.journal-toolbar nav button::after {
+	content: '›';
+	padding-inline-start: 0.85rem;
+	color: var(--mpd-text-muted);
+}

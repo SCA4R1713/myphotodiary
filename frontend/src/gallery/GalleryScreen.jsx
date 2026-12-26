@@ -14,6 +14,7 @@
  * limitations under the License.
  ******************************************************************************/
 
+// Modified for the optional Gallery 3.0 grid, navigation and metadata.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { galleryApi } from '../api/gallery';
@@ -23,7 +24,8 @@ import { appSettingsApi } from '../api/appSettings';
 import { copyTextToClipboard } from '../clipboard';
 import { DirectoryDetailPanel } from './DirectoryDetailPanel';
 import { DirectoryTree } from './DirectoryTree';
-import { JournalDetails, JournalGrid } from './Journal';
+import { folderLabel } from './journalPath';
+import { JournalDetails, JournalGrid, JournalToolbar } from './Journal';
 import { Filmstrip } from './Filmstrip';
 import { ImageEditForm } from './ImageEditForm';
 import { ImageEditorPopup } from './ImageEditorPopup';
@@ -59,7 +61,7 @@ import { useForbiddenAwareError } from '../temporaryMessage';
 export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 	const [journal, setJournal] = useState(false);
 	const [grid, setGrid] = useState(false);
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
 	const [videoSharingAllowed, setVideoSharingAllowed] = useState(false);
 	useEffect(() => {
@@ -294,6 +296,10 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 		if (!selectedPath) return;
 		const slash = selectedPath.lastIndexOf('/');
 		const parentPath = slash > 0 ? selectedPath.slice(0, slash) : '';
+		return navigateToAncestor(parentPath);
+	}
+
+	async function navigateToAncestor(parentPath) {
 		if (!parentPath) {
 			// The parent of a top-level directory is the root itself - it can
 			// have pictures of its own too (see handleSelectRoot), not just an
@@ -552,13 +558,9 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 					<button type="button" onClick={() => { setJournal(!journal); setGrid(false); }}>
 						{t(journal ? 'journal.classic' : 'journal.preview')}
 					</button>
-					{journal && decoratedImages.length > 0 && (
-						<button type="button" onClick={() => setGrid(!grid)}>
-							{t(showGrid ? 'journal.viewer' : 'journal.grid')}
-						</button>
-					)}
 					<DirectoryTree
 						key={treeRefreshKey}
+						labelForPath={journal ? (path) => folderLabel(path, i18n.language) : undefined}
 						selectedPath={selectedPath}
 						onSelect={handleSelectNode}
 						onSelectRoot={handleSelectRoot}
@@ -568,6 +570,15 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 				</aside>
 
 				<div className="gallery-main">
+					{journal && (
+						<JournalToolbar
+							path={selectedPath}
+							onNavigate={navigateToAncestor}
+							hasImages={decoratedImages.length > 0}
+							grid={showGrid}
+							onToggle={() => setGrid(!grid)}
+						/>
+					)}
 					{showGrid ? (
 						<JournalGrid
 							images={decoratedImages}
