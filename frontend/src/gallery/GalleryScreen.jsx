@@ -23,6 +23,7 @@ import { appSettingsApi } from '../api/appSettings';
 import { copyTextToClipboard } from '../clipboard';
 import { DirectoryDetailPanel } from './DirectoryDetailPanel';
 import { DirectoryTree } from './DirectoryTree';
+import { JournalDetails, JournalGrid } from './Journal';
 import { Filmstrip } from './Filmstrip';
 import { ImageEditForm } from './ImageEditForm';
 import { ImageEditorPopup } from './ImageEditorPopup';
@@ -56,6 +57,8 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * re-applying the same stale search-originated target forever.
  */
 export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
+	const [journal, setJournal] = useState(false);
+	const [grid, setGrid] = useState(false);
 	const { t } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
 	const [videoSharingAllowed, setVideoSharingAllowed] = useState(false);
@@ -530,8 +533,9 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 	const currentIndex = decoratedImages.findIndex((img) => img.id === currentId);
 	const currentImage = currentIndex >= 0 ? decoratedImages[currentIndex] : null;
 
+	const showGrid = journal && grid && decoratedImages.length > 0;
 	return (
-		<div className="gallery-screen">
+		<div className={journal ? 'gallery-screen journal-gallery' : 'gallery-screen'}>
 			{error && <p className="form-error">{error}</p>}
 			{copyFeedback && <p className="copy-feedback">{copyFeedback}</p>}
 
@@ -545,6 +549,14 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 							{t('gallery.sequenceGeolocation')}
 						</button>
 					)}
+					<button type="button" onClick={() => { setJournal(!journal); setGrid(false); }}>
+						{t(journal ? 'journal.classic' : 'journal.preview')}
+					</button>
+					{journal && decoratedImages.length > 0 && (
+						<button type="button" onClick={() => setGrid(!grid)}>
+							{t(showGrid ? 'journal.viewer' : 'journal.grid')}
+						</button>
+					)}
 					<DirectoryTree
 						key={treeRefreshKey}
 						selectedPath={selectedPath}
@@ -556,30 +568,49 @@ export function GalleryScreen({ initialTarget, onInitialTargetConsumed }) {
 				</aside>
 
 				<div className="gallery-main">
-					<div className="gallery-body">
-						<ImageViewer
-							image={currentImage}
-							hasPrevious={currentIndex > 0}
-							hasNext={currentIndex >= 0 && currentIndex < decoratedImages.length - 1}
-							onPrevious={() => setCurrentId(decoratedImages[currentIndex - 1].id)}
-							onNext={() => setCurrentId(decoratedImages[currentIndex + 1].id)}
-							onDelete={handleDeleteImage}
-							onNavigateUp={handleNavigateUp}
-							onCopyImageLink={handleCopyImageLink}
-							videoSharingAllowed={videoSharingAllowed}
-							onCopySequenceLink={handleCopySequenceLink}
-							onOpenEditor={currentImage && currentImage.mediaType !== 'VIDEO' ? () => setOpenPopup('editor') : undefined}
-							disableShortcuts={openPopup !== null}
-							slideShowIntervalMs={slideShowIntervalMs ?? undefined}
-						postItFadeDelayMs={postItFadeDelayMs ?? undefined}
-							sequenceDescription={directory?.description}
-							onOpenSequencePopup={() => directory && setOpenPopup('sequence')}
-							onOpenImagePopup={() => currentImage && setOpenPopup('image')}
-							nextImage={currentIndex >= 0 && currentIndex < decoratedImages.length - 1 ? decoratedImages[currentIndex + 1] : null}
-							emptyImageSrc="/legacy/default.png"
+					{showGrid ? (
+						<JournalGrid
+							images={decoratedImages}
+							currentId={currentId}
+							onSelect={(id) => {
+								setCurrentId(id);
+								setGrid(false);
+							}}
 						/>
-						<Filmstrip images={decoratedImages} currentId={currentId} onSelect={setCurrentId} />
-					</div>
+					) : (
+						<div className="gallery-body">
+							<ImageViewer
+								image={currentImage}
+								hasPrevious={currentIndex > 0}
+								hasNext={currentIndex >= 0 && currentIndex < decoratedImages.length - 1}
+								onPrevious={() => setCurrentId(decoratedImages[currentIndex - 1].id)}
+								onNext={() => setCurrentId(decoratedImages[currentIndex + 1].id)}
+								onDelete={handleDeleteImage}
+								onNavigateUp={handleNavigateUp}
+								onCopyImageLink={handleCopyImageLink}
+								videoSharingAllowed={videoSharingAllowed}
+								onCopySequenceLink={handleCopySequenceLink}
+								onOpenEditor={currentImage && currentImage.mediaType !== 'VIDEO' ? () => setOpenPopup('editor') : undefined}
+								disableShortcuts={openPopup !== null}
+								slideShowIntervalMs={slideShowIntervalMs ?? undefined}
+								postItFadeDelayMs={postItFadeDelayMs ?? undefined}
+								sequenceDescription={directory?.description}
+								onOpenSequencePopup={() => directory && setOpenPopup('sequence')}
+								onOpenImagePopup={() => currentImage && setOpenPopup('image')}
+								nextImage={currentIndex >= 0 && currentIndex < decoratedImages.length - 1 ? decoratedImages[currentIndex + 1] : null}
+								emptyImageSrc="/legacy/default.png"
+							/>
+							<Filmstrip images={decoratedImages} currentId={currentId} onSelect={setCurrentId} />
+						</div>
+					)}
+					{journal && directory && (
+						<JournalDetails
+							directory={directory}
+							image={!showGrid && currentImage?.directoryId === directory.id ? currentImage : null}
+							onSequence={() => setOpenPopup('sequence')}
+							onImage={() => setOpenPopup('image')}
+						/>
+					)}
 				</div>
 			</div>
 

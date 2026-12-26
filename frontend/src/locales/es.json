@@ -30,6 +30,14 @@
     "search": "Buscar",
     "admin": "Administración"
   },
+  "journal": {
+    "preview": "Probar la galería 3.0",
+    "classic": "Galería clásica",
+    "grid": "Mosaico",
+    "viewer": "Visor",
+    "editSequence": "Editar secuencia",
+    "editDetails": "Editar detalles"
+  },
   "gallery": {
     "publishPictures": "Publicar fotos",
     "sequenceGeolocation": "Geolocalización de la secuencia",

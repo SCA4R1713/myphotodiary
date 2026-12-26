@@ -30,6 +30,14 @@
     "search": "Search",
     "admin": "Admin"
   },
+  "journal": {
+    "preview": "Try Gallery 3.0",
+    "classic": "Classic gallery",
+    "grid": "Grid",
+    "viewer": "Viewer",
+    "editSequence": "Edit sequence",
+    "editDetails": "Edit details"
+  },
   "gallery": {
     "publishPictures": "Publish pictures",
     "sequenceGeolocation": "Sequence geolocation",

@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+// From frontend/: node --test test/journal.test.js
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+
+const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
+after(() => vite.close());
+const { default: i18n } = await vite.ssrLoadModule('/src/i18n.js');
+await i18n.changeLanguage('en');
+const { JournalGrid, JournalDetails } = await vite.ssrLoadModule('/src/gallery/Journal.jsx');
+const directory = { path: '2026/07/Sea', description: 'Our weekend', attributeNames: ['Trip'] };
+const image = {
+	id: 42, name: 'wave.jpg', description: 'Waves', rating: 3, attributeNames: ['Surf'],
+	latitude: 0, longitude: 1, captureDate: '2026-07-14T16:30:00',
+	thumbnailUrl: '/thumb', originalUrl: '/original',
+};
+
+test('sequence metadata stays separate from the current picture', () => {
+	const details = renderToStaticMarkup(createElement(JournalDetails, { directory, image }));
+	assert.match(details, /Our weekend.*Trip.*<\/section>.*wave.jpg.*★★★★.*GPS 0°, 1°.*Waves.*Surf/);
+	const alone = renderToStaticMarkup(createElement(JournalDetails, { directory }));
+	assert.match(alone, /Our weekend/);
+	assert.doesNotMatch(alone, /wave.jpg|Surf|GPS/);
+});
+
+test('missing metadata and unstarred photos are valid', () => {
+	const html = renderToStaticMarkup(createElement(JournalDetails, {
+		directory: { path: '' }, image: { name: 'empty.jpg', rating: -1 },
+	}));
+	assert.match(html, /empty.jpg/);
+	assert.doesNotMatch(html, /★|GPS|Invalid Date|<time/);
+});
+
+test('grid requests thumbnails only and distinguishes videos', () => {
+	const html = renderToStaticMarkup(createElement(JournalGrid, {
+		images: [image, { ...image, id: 43, mediaType: 'VIDEO', description: '', name: 'clip.mp4' }],
+		currentId: 42,
+	}));
+	assert.match(html, /aria-current="true".*\/thumb.*Waves/);
+	assert.match(html, /▶ clip.mp4/);
+	assert.doesNotMatch(html, /original/);
+});
+
+test('preview labels are available in all supported languages', () => {
+	for (const language of ['fr', 'es', 'de']) {
+		const labels = (lng) => Object.keys(i18n.getResourceBundle(lng, 'translation').journal).sort();
+		assert.deepEqual(labels(language), labels('en'));
+	}
+});
