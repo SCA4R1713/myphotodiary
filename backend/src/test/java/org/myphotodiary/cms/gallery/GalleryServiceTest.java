@@ -119,6 +119,27 @@ class GalleryServiceTest {
 	}
 
 	@Test
+	void photoMapGroupsFallbacksWithoutOverridingGpsOrIncludingVideos() {
+		Directory dir = directoryRepository.findById(directoryId).orElseThrow();
+		var gps = new Image("gps.jpg", dir, LocalDateTime.now(), MediaType.IMAGE);
+		gps.setLatitude(0.0);
+		gps.setLongitude(1.0);
+		imageRepository.save(gps);
+		var a = imageRepository.save(new Image("a.jpg", dir, LocalDateTime.now(), MediaType.IMAGE));
+		var b = imageRepository.save(new Image("b.jpg", dir, LocalDateTime.now(), MediaType.IMAGE));
+		imageRepository.save(new Image("clip.mp4", dir, LocalDateTime.now(), MediaType.VIDEO));
+		assertThat(galleryService.photoMap(auth).get(dir.getPath())).hasSize(1);
+		dir.setLatitude(47.0);
+		dir.setLongitude(-2.0);
+		var locations = galleryService.photoMap(auth).get(dir.getPath());
+		assertThat(locations).hasSize(2);
+		assertThat(locations).contains(new org.myphotodiary.cms.gallery.dto.MapLocation(0, 1, false, List.of(gps.getId())));
+		assertThat(locations).contains(new org.myphotodiary.cms.gallery.dto.MapLocation(47, -2, true, List.of(a.getId(), b.getId())));
+		dir.setLatitude(95.0);
+		assertThat(galleryService.photoMap(auth).get(dir.getPath())).hasSize(1);
+	}
+
+	@Test
 	void coverSelectionFiltersGroupsBeforeChoosingAnAlbum() throws IOException {
 		String group = "private-" + System.nanoTime();
 		userService.addRoleAssignment("gallery-test-admin", new CreateRoleAssignmentRequest(group, "ADMIN"));
@@ -127,6 +148,11 @@ class GalleryServiceTest {
 		var visible = galleryService.uploadImage(auth, directoryId, jpegFile("visible.jpg"));
 		userService.createUser(new CreateUserRequest("cover-reader", "Reader", "x", "public", "READER"));
 		var reader = new UsernamePasswordAuthenticationToken("cover-reader", null);
+		var hiddenAlbum = directoryRepository.findById(restricted.id()).orElseThrow();
+		hiddenAlbum.setLatitude(48.0);
+		hiddenAlbum.setLongitude(2.0);
+		assertThat(galleryService.photoMap(auth)).containsKey(restricted.path());
+		assertThat(galleryService.photoMap(reader)).doesNotContainKey(restricted.path());
 		assertThat(galleryService.directoryCovers(reader, "2026/08")).doesNotContainKey(restricted.path());
 		assertThat(galleryService.directoryCovers(reader, "2026")).containsEntry("2026/08", visible.gridUrl());
 		assertThatThrownBy(() -> galleryService.requireReadableImage(reader, hidden.id())).isInstanceOf(AccessDeniedException.class);

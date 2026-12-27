@@ -26,9 +26,27 @@
     "poweredBy": "Bereitgestellt von myPhotoDiary"
   },
   "nav": {
+    "world": "Karte",
     "gallery": "Galerie",
     "search": "Suche",
     "admin": "Verwaltung"
+  },
+  "world": {
+    "title": "Fotokarte",
+    "year": "Jahr",
+    "years": "Alle Jahre",
+    "month": "Monat",
+    "months": "Alle Monate",
+    "event": "Ereignis",
+    "events": "Alle Ereignisse",
+    "gps": "Foto-GPS",
+    "approx": "Ungefährer Ereignisort",
+    "selection": "Fotos an diesem Ort",
+    "photos_one": "{{count}} Foto",
+    "photos_other": "{{count}} Fotos",
+    "zoom": "Ort vergrößern",
+    "empty": "Keine Fotos mit Standort. Prüfe Filter und Ereigniskoordinaten.",
+    "retry": "Erneut versuchen"
   },
   "journal": {
     "accountTheme": "Mein Design verwenden",

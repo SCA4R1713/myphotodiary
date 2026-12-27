@@ -25,6 +25,7 @@ import org.myphotodiary.cms.gallery.dto.CropImageRequest;
 import org.myphotodiary.cms.gallery.dto.DirectoryResponse;
 import org.myphotodiary.cms.gallery.dto.ImageResponse;
 import org.myphotodiary.cms.gallery.dto.ImageSearchResponse;
+import org.myphotodiary.cms.gallery.dto.MapLocation;
 import org.myphotodiary.cms.gallery.dto.TransformImageRequest;
 import org.myphotodiary.cms.gallery.dto.UpdateImageRequest;
 import org.myphotodiary.cms.user.User;
@@ -68,6 +69,11 @@ public class GalleryController {
 		this.galleryService = galleryService;
 		this.storageService = storageService;
 		this.userRepository = userRepository;
+	}
+
+	@GetMapping("/api/photo-map")
+	public ResponseEntity<Map<String, List<MapLocation>>> photoMap(Authentication authentication) {
+		return ResponseEntity.ok().header("Cache-Control", "private, no-store").body(galleryService.photoMap(authentication));
 	}
 
 	@GetMapping("/api/directory-covers")

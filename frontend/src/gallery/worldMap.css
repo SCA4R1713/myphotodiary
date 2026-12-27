@@ -1,0 +1,144 @@
+/*******************************************************************************
+ * Copyright 2014-2026 Marc Lamberton
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ ******************************************************************************/
+
+.world-main, .world-filters, .world-panel {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+}
+.world-main { flex: 1; padding: 0 var(--gutter) 1.4rem; }
+.world-main header, .world-kind {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+.world-main > header { padding: 1.25rem 0; flex-wrap: wrap; }
+.world-main > header h1 {
+	font: 750 clamp(1.3rem, 2vw, 2rem) system-ui, sans-serif;
+	color: var(--ink);
+	letter-spacing: -0.045em;
+	margin: 0;
+}
+.world-main > header span {
+	color: var(--violet);
+	background: var(--tint);
+	font-size: 0.85rem;
+	border-radius: 2rem;
+	padding: 0.3rem 0.75rem;
+	font-weight: 650;
+}
+.world-main header button { margin-left: auto; }
+.world-filters {
+	overflow: auto;
+	padding: 1rem 0.3rem;
+	margin: 1rem 0;
+	gap: 1rem;
+	border-top: 1px solid var(--line);
+	font-size: 0.82rem;
+	font-weight: 600;
+}
+.world-filters select {
+	display: block;
+	width: 100%;
+	margin-top: 0.4rem;
+	padding: 0.58rem;
+	background: var(--soft);
+	border: 1px solid var(--line);
+	color: var(--ink);
+	border-radius: 9px;
+	font: 500 0.85rem system-ui, sans-serif;
+}
+.journal-dark .world-filters { color-scheme: dark; }
+.world-kind { gap: 0.45rem; }
+.world-kind input { accent-color: #6346d7; width: 16px; height: 16px; flex: none; }
+.world-kind.estimated input { accent-color: #c65a14; }
+.journal-shell .world-screen .world-filters button { color: var(--violet); padding: 0.35rem; font-size: 0.8rem; }
+.world-body { display: flex; position: relative; flex: 1; min-height: 0; gap: 1rem; }
+.world-canvas { isolation: isolate; flex: 1; border-radius: 18px; border: 1px solid var(--line); background: var(--soft); }
+.world-pin { --pin: #6042d2; }
+.world-pin.estimated { --pin: #bf510e; }
+.world-pin > span {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	border-radius: 15px;
+	border: 3px solid var(--pin);
+	background: var(--paper);
+	box-shadow: 0 0 0 2px white, 0 5px 16px #21194257;
+	padding: 2px;
+	transition: transform 140ms;
+}
+.world-pin.estimated > span { border-style: dashed; }
+.world-pin:hover > span, .world-pin:focus > span { transform: scale(1.08); }
+.world-pin img { width: 100%; height: 100%; border-radius: 10px; object-fit: cover; }
+.world-pin b {
+	position: absolute;
+	bottom: -8px;
+	right: -9px;
+	padding: 2px 6px;
+	border-radius: 2rem;
+	border: 2px solid white;
+	color: white;
+	background: var(--pin);
+	font: 700 12px system-ui, sans-serif;
+}
+.world-panel {
+	width: clamp(245px, 23vw, 370px);
+	background: var(--soft);
+	border: 1px solid var(--line);
+	border-radius: 18px;
+	box-sizing: border-box;
+	padding: 1rem;
+	gap: 0.9rem;
+	overflow-y: auto;
+}
+.world-panel small, .world-pictures span { display: block; color: var(--muted); font-size: 0.76rem; margin-top: 0.25rem; }
+.world-panel header button { font-size: 1.2rem; }
+.world-pictures { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.app-shell.journal-shell .world-panel .world-pictures button {
+	display: block;
+	min-width: 0;
+	padding: 0.3rem;
+	text-align: left;
+	overflow: hidden;
+}
+.app-shell.journal-shell .world-panel .world-pictures button:hover { border-color: var(--violet); }
+.world-pictures img { border-radius: 8px; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.world-pictures span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.app-shell.journal-shell .world-panel button.world-zoom { background: #5b45d4; color: white; }
+.world-status {
+	position: absolute;
+	bottom: 2.5rem;
+	left: 1rem;
+	max-width: min(80%, 330px);
+	background: var(--paper);
+	border-radius: 12px;
+	padding: 0.8rem 1rem;
+	font-size: 0.88rem;
+	box-shadow: 0 3px 20px #21194226;
+}
+@media (max-width: 940px) {
+	.world-panel { position: absolute; right: 0; top: 0; bottom: 0; max-width: 72%; }
+	.world-main > header { padding-block: 0.55rem; }
+}
+
+.world-filters > *, .world-panel > * { flex-shrink: 0; }
+@media (max-height: 760px) {
+	.world-filters { gap: 0.55rem; margin-block: 0.35rem; padding-block: 0.55rem; }
+	.world-filters select { margin-top: 0.2rem; padding-block: 0.4rem; }
+}

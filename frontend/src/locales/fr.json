@@ -26,9 +26,27 @@
     "poweredBy": "Propulsé par myPhotoDiary"
   },
   "nav": {
+    "world": "Carte",
     "gallery": "Galerie",
     "search": "Rechercher",
     "admin": "Administration"
+  },
+  "world": {
+    "title": "Carte de la photothèque",
+    "year": "Année",
+    "years": "Toutes les années",
+    "month": "Mois",
+    "months": "Tous les mois",
+    "event": "Événement",
+    "events": "Tous les événements",
+    "gps": "GPS des photos",
+    "approx": "Lieu approximatif de l’événement",
+    "selection": "Photos du lieu",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "zoom": "Zoomer sur ce lieu",
+    "empty": "Aucune photo localisée pour cette sélection. Vérifiez les filtres et les coordonnées des événements.",
+    "retry": "Réessayer"
   },
   "journal": {
     "accountTheme": "Suivre ma présentation",

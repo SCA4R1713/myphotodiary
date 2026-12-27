@@ -32,6 +32,8 @@ import org.myphotodiary.cms.gallery.dto.CropImageRequest;
 import org.myphotodiary.cms.gallery.dto.DirectoryResponse;
 import org.myphotodiary.cms.gallery.dto.ImageResponse;
 import org.myphotodiary.cms.gallery.dto.ImageSearchResponse;
+import org.myphotodiary.cms.gallery.dto.MapLocation;
+import org.myphotodiary.cms.gallery.dto.MapPhoto;
 import org.myphotodiary.cms.gallery.dto.TransformImageRequest;
 import org.myphotodiary.cms.gallery.dto.UpdateImageRequest;
 import org.myphotodiary.cms.user.Action;
@@ -128,6 +130,28 @@ public class GalleryService {
 		Directory directory = requireDirectory(directoryId);
 		authorizationService.checkAuthorization(authentication, directory.getGroup(), Action.BROWSE);
 		return imageRepository.findSequenceInDisplayOrder(directoryId).stream().map(ImageResponse::from).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public Map<String, List<MapLocation>> photoMap(Authentication authentication) {
+		Set<String> groups = authorizationService.readableGroupNames(authentication);
+		if (groups != null && groups.isEmpty()) return Map.of();
+		record Point(double lat, double lng, boolean approximate) {}
+		Map<String, Map<Point, List<Long>>> albums = new LinkedHashMap<>();
+		for (MapPhoto photo : imageRepository.findMapPhotos(groups == null, groups == null ? Set.of("") : groups)) {
+			boolean gps = MapPhoto.valid(photo.latitude(), photo.longitude());
+			if (!gps && !MapPhoto.valid(photo.albumLat(), photo.albumLng())) continue;
+			Point point = gps ? new Point(photo.latitude(), photo.longitude(), false)
+					: new Point(photo.albumLat(), photo.albumLng(), true);
+			albums.computeIfAbsent(photo.path(), ignored -> new LinkedHashMap<>())
+					.computeIfAbsent(point, ignored -> new ArrayList<>()).add(photo.id());
+		}
+		Map<String, List<MapLocation>> result = new LinkedHashMap<>();
+		albums.forEach((path, points) -> result.put(path, points.entrySet().stream()
+				.map(entry -> new MapLocation(entry.getKey().lat(), entry.getKey().lng(),
+						entry.getKey().approximate(), entry.getValue()))
+				.toList()));
+		return result;
 	}
 
 	@Transactional(readOnly = true)

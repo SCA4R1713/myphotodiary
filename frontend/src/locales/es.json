@@ -26,9 +26,27 @@
     "poweredBy": "Desarrollado con myPhotoDiary"
   },
   "nav": {
+    "world": "Mapa",
     "gallery": "Galería",
     "search": "Buscar",
     "admin": "Administración"
+  },
+  "world": {
+    "title": "Mapa de fotos",
+    "year": "Año",
+    "years": "Todos los años",
+    "month": "Mes",
+    "months": "Todos los meses",
+    "event": "Evento",
+    "events": "Todos los eventos",
+    "gps": "GPS de las fotos",
+    "approx": "Lugar aproximado del evento",
+    "selection": "Fotos del lugar",
+    "photos_one": "{{count}} foto",
+    "photos_other": "{{count}} fotos",
+    "zoom": "Acercar al lugar",
+    "empty": "No hay fotos ubicadas. Comprueba los filtros y las coordenadas de los eventos.",
+    "retry": "Reintentar"
   },
   "journal": {
     "accountTheme": "Usar mi presentación",

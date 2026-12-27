@@ -20,12 +20,27 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
+import org.myphotodiary.cms.gallery.dto.MapPhoto;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ImageRepository extends JpaRepository<Image, Long> {
+	// Only the map fields. Filter permissions before grouping, including for
+	// albums that expose their position only through the sequence fallback.
+	@Query("""
+			select new org.myphotodiary.cms.gallery.dto.MapPhoto(i.id, d.path, i.latitude, i.longitude, d.latitude, d.longitude)
+			from Image i join i.directory d
+			where i.mediaType = org.myphotodiary.cms.gallery.MediaType.IMAGE
+			and (:admin = true or d.group.groupName in :groups)
+			and ((i.latitude is not null and i.longitude is not null)
+				or (d.latitude is not null and d.longitude is not null))
+			order by d.path, i.rating desc, i.captureDate asc nulls last, i.name, i.id
+			""")
+	List<MapPhoto> findMapPhotos(@Param("admin") boolean admin,
+			@Param("groups") Set<String> groups);
+
 	// One scalar result per readable sequence, without loading photos or tags.
 	// Keep the tie-break identical to findSequenceInDisplayOrder.
 	@Query(value = """

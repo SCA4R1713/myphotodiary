@@ -21,6 +21,7 @@ const shapes = {
 	search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',
 	admin: 'M5 3v9m0 5v4M2 14h6m4-11v3m0 5v10M9 8h6m4-5v11m0 5v2m-3-5h6',
 	upload: 'M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6',
+	world: 'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17',
 	map: 'M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
 	moon: 'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
 	sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
@@ -65,11 +66,12 @@ export function JournalHeader({ account, onHome, onSearch, onPublish, query, onQ
 	);
 }
 
-export function JournalNav({ active = 'gallery', onGallery, onSearch, onAdmin, onLocate }) {
+export function JournalNav({ active = 'gallery', onGallery, onSearch, onAdmin, onWorld, onLocate }) {
 	const { t } = useTranslation();
 	const tabs = [
 		['gallery', onGallery],
 		['search', onSearch],
+		...(onWorld ? [['world', onWorld]] : []),
 		...(onAdmin ? [['admin', onAdmin]] : []),
 	];
 	return (

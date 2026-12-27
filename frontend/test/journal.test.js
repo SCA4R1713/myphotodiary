@@ -219,3 +219,33 @@ test('grid requests the intermediate tier with a legacy thumbnail fallback', () 
 	assert.match(grid({ ...image, gridUrl: '/grid' }), /src="\/grid"/);
 	assert.match(grid(image), /src="\/thumb"/);
 });
+
+test('world map follows the folder calendar and preserves numeric event names and root photos', async () => {
+	const { mapPoints, photoCount } = await import('../src/gallery/mapClusters.js');
+	const location = { lat: 0, lng: 1, approximate: false, ids: [1, 2] };
+	const points = mapPoints({ '2023/03/04': [location], '': [{ ...location, ids: [3] }] });
+	assert.deepEqual(points.map(p => [p.path, p.year, p.month]), [['2023/03/04', '2023', '03'], ['', '', '']]);
+	assert.equal(photoCount(points), 3);
+});
+
+test('photo clusters distinguish GPS and event positions even at the same coordinates', async () => {
+	const { groupPoints } = await import('../src/gallery/mapClusters.js');
+	const points = [
+		{ x: 90, y: 30, approximate: false, ids: [1, 2] },
+		{ x: 95, y: 30, approximate: false, ids: [3] },
+		{ x: 90, y: 30, approximate: true, ids: [4] },
+		{ x: 2000, y: 40, approximate: true, ids: [5] },
+	];
+	const groups = groupPoints(points, p => p, 500, 300);
+	assert.deepEqual(groups.map(g => g.count), [3, 1]);
+	assert.ok(Math.abs(groups[0].offset - groups[1].offset) >= 52);
+	assert.equal(groupPoints(points, p => ({ x: (p.x - 89) * 32, y: p.y }), 500, 300).length, 3);
+});
+
+test('world map batches 42,000 co-located photos into a single marker', async () => {
+	const { groupPoints } = await import('../src/gallery/mapClusters.js');
+	const points = Array.from({ length: 42000 }, (_, i) => ({ ids: [i], approximate: false }));
+	const groups = groupPoints(points, () => ({ x: 150, y: 120 }), 1200, 800);
+	assert.equal(groups.length, 1);
+	assert.equal(groups[0].count, 42000);
+});
