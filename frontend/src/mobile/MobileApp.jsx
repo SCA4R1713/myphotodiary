@@ -30,6 +30,7 @@ import './mobileJournal.css';
 import { MobileIcon } from './MobileIcon';
 import { MobileImageViewer } from './MobileImageViewer';
 import { MobileMosaicView } from './MobileMosaicView';
+import { MobileComments } from './MobileComments';
 import { MobilePostIt } from './MobilePostIt';
 import { MobileSharePopup } from './MobileSharePopup';
 import { MobileRatingPopup } from './MobileRatingPopup';
@@ -393,7 +394,7 @@ function MobileSession({ onlineCapture, journal, dark, change }) {
 			const updated = await galleryApi.updateImage(currentId, patch);
 			setImages((prev) => prev.map((img) => (img.id === currentId ? updated : img)));
 			setActivePage(null);
-			setPostitVisible(true);
+			setPostitVisible(!journal);
 		} catch (err) {
 			reportError(err);
 		}
@@ -410,7 +411,7 @@ function MobileSession({ onlineCapture, journal, dark, change }) {
 				setBrowsedDirectory(updated);
 			}
 			setActivePage(null);
-			setPostitVisible(true);
+			setPostitVisible(!journal);
 		} catch (err) {
 			reportError(err);
 		}
@@ -462,7 +463,11 @@ function MobileSession({ onlineCapture, journal, dark, change }) {
 	}
 
 	if (activePage === 'search') {
-		const page = <MobileSearchPage allAttributes={allAttributes} onSearch={handleSearch} onHome={() => { searchRequest.current++; setActivePage(null); }} onLogout={logout} />;
+		const page = (
+			<MobileSearchPage journal={journal} initial={journal ? lastSearchFilters : null}
+				allAttributes={allAttributes} onSearch={handleSearch} onLogout={logout}
+				onHome={() => { searchRequest.current++; setActivePage(null); }} />
+		);
 		return journal ? <div className="phone-tab-page">{page}{tabs}</div> : page;
 	}
 	if (activePage === 'shared') {
@@ -903,7 +908,12 @@ function MobileSession({ onlineCapture, journal, dark, change }) {
 					{/* Hidden entirely on the mosaic screen, not just visually -
 					    there's no single "current photo" reading position while
 					    browsing a grid of thumbnails. */}
-					{viewMode === 'single' && (
+					{journal && postitVisible && viewMode === 'single' && (currentImage || activeDirectory) && (
+						<MobileComments image={currentImage} directory={activeDirectory} error={error}
+							onClose={() => { setPostitVisible(false); setError(null); }}
+							onSaveImage={handleSaveImageEdit} onSaveSequence={handleSaveSequenceEdit} />
+					)}
+					{!journal && viewMode === 'single' && (
 						<MobilePostIt
 							visible={postitVisible}
 							onHide={() => setPostitVisible(false)}
@@ -925,7 +935,8 @@ function MobileSession({ onlineCapture, journal, dark, change }) {
 					<button type="button" onClick={toggleShare}>
 						<MobileIcon name="share" /> {t('mobile.share')}
 					</button>
-					<button type="button" onClick={() => {
+					<button type="button" disabled={journal && !currentImage && !activeDirectory} onClick={() => {
+						if (journal) setError(null);
 						if (journal && viewMode === 'mosaic') setViewMode('single');
 						setPostitVisible(v => !v);
 					}}>

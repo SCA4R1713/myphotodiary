@@ -316,6 +316,8 @@
     "add": "Hinzufügen"
   },
   "mobile": {
+    "photo": "Foto",
+    "discardChanges": "Ungespeicherte Änderungen verwerfen?",
     "searchTab": "Suche",
     "menu": "Menü",
     "quit": "Beenden",

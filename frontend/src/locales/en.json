@@ -316,6 +316,8 @@
     "add": "Add"
   },
   "mobile": {
+    "photo": "Photo",
+    "discardChanges": "Discard unsaved changes?",
     "searchTab": "Search",
     "menu": "Menu",
     "quit": "Quit",

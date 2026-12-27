@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { groupApi, meApi } from '../api/navigation';
 import { hasSearchCriteria, MIN_TEXT_SEARCH_LENGTH } from '../gallery/searchCriteria';
+import { JournalTags } from '../gallery/JournalTags';
 import { StarRating } from '../gallery/StarRating';
 import { MobileIcon } from './MobileIcon';
 import { MobilePage } from './MobilePage';
@@ -59,18 +60,18 @@ import { TEMPORARY_MESSAGE_TIMEOUT_MS, useForbiddenAwareError } from '../tempora
  * resolved locally, before `onSearch` is ever called; a real search failure
  * can only happen after it), so one piece of state covers both.
  */
-export function MobileSearchPage({ allAttributes, onSearch, onHome, onLogout }) {
+export function MobileSearchPage({ journal, initial, allAttributes, onSearch, onHome, onLogout }) {
 	const { t } = useTranslation();
-	const [text, setText] = useState('');
-	const [selectedAttributes, setSelectedAttributes] = useState([]);
-	const [minRating, setMinRating] = useState('');
-	const [fromDate, setFromDate] = useState('');
-	const [toDate, setToDate] = useState('');
+	const [text, setText] = useState(initial?.text ?? '');
+	const [selectedAttributes, setSelectedAttributes] = useState(initial?.attributeNames ?? []);
+	const [minRating, setMinRating] = useState(initial?.minRating?.toString() ?? '');
+	const [fromDate, setFromDate] = useState(initial?.fromDate ?? '');
+	const [toDate, setToDate] = useState(initial?.toDate ?? '');
 	// Photos or videos only (15/10/2026) - '' for both, else 'IMAGE'/'VIDEO'.
-	const [mediaType, setMediaType] = useState('');
+	const [mediaType, setMediaType] = useState(initial?.mediaType ?? '');
 	// One group's pictures only (31/10/2026, explicit ask - same filter as
 	// desktop's SearchScreen): '' for all the groups the user can browse.
-	const [group, setGroup] = useState('');
+	const [group, setGroup] = useState(initial?.group ?? '');
 	const [readableGroupNames, setReadableGroupNames] = useState([]);
 	const [error, setError] = useState(null);
 	const reportError = useForbiddenAwareError(setError);
@@ -120,6 +121,19 @@ export function MobileSearchPage({ allAttributes, onSearch, onHome, onLogout }) 
 		if (!isPlausibleDate(value)) return;
 		setToDate(value);
 		if (value && fromDate && value < fromDate) setFromDate(value);
+	}
+
+	const [filter, setFilter] = useState('');
+	function clearCriteria() {
+		setText('');
+		setFilter('');
+		setSelectedAttributes([]);
+		setFromDate('');
+		setToDate('');
+		setMinRating('');
+		setGroup('');
+		setMediaType('');
+		setError(null);
 	}
 
 	function toggleAttribute(name) {
@@ -231,7 +245,10 @@ export function MobileSearchPage({ allAttributes, onSearch, onHome, onLogout }) 
 					))}
 				</select>
 			</label>
-			<fieldset className="mobile-attribute-checklist">
+			{journal ? (
+				<JournalTags title={t('mobile.attributesLegend')} attributes={sortedAttributes}
+					selected={selectedAttributes} onChange={setSelectedAttributes} filter={filter} onFilter={setFilter} />
+			) : <fieldset className="mobile-attribute-checklist">
 				<legend>{t('mobile.attributesLegend')}</legend>
 				{sortedAttributes.map((a) => (
 					<label key={a.id} className="attribute-checkbox">
@@ -239,7 +256,10 @@ export function MobileSearchPage({ allAttributes, onSearch, onHome, onLogout }) 
 						{a.name}
 					</label>
 				))}
-			</fieldset>
+			</fieldset>}
+			{journal && <button type="button" className="phone-clear" onClick={clearCriteria} disabled={searching}>
+				{t('journal.clear')}
+			</button>}
 		</MobilePage>
 	);
 }

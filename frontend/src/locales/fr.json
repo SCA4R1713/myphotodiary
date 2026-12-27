@@ -316,6 +316,8 @@
     "add": "Ajouter"
   },
   "mobile": {
+    "photo": "Photo",
+    "discardChanges": "Abandonner les modifications non enregistrées ?",
     "searchTab": "Recherche",
     "menu": "Menu",
     "quit": "Quitter",

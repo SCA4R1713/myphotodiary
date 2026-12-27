@@ -280,3 +280,26 @@ test('both mobile menus respect the capture setting and offer a way to switch vi
 		}
 	}
 });
+
+test('mobile comments keep photo and sequence text separate and require a change before saving', async () => {
+	const { MobileComments } = await vite.ssrLoadModule('/src/mobile/MobileComments.jsx');
+	const render = props => renderToStaticMarkup(createElement(MobileComments, props));
+	const photo = render({ image, directory });
+	assert.match(photo, /<dialog.*Waves.*phone-stars.*phone-save" disabled/);
+	assert.doesNotMatch(photo, /Our weekend/);
+	const sequence = render({ directory });
+	assert.match(sequence, /Our weekend/);
+	assert.doesNotMatch(sequence, /phone-stars/);
+});
+
+test('mobile search restores a zero rating, text and tags in the preview only when supplied', async () => {
+	const { MobileSearchPage } = await vite.ssrLoadModule('/src/mobile/MobileSearchPage.jsx');
+	const allAttributes = [{ id: 1, name: 'Surf' }];
+	const html = renderToStaticMarkup(createElement(MobileSearchPage, {
+		journal: true, allAttributes, initial: { text: 'Waves', minRating: 0, attributeNames: ['Surf'] },
+	}));
+	assert.match(html, /Waves.*br-active.*journal-tag-picker.*checked.*Surf.*phone-clear/);
+	const classic = renderToStaticMarkup(createElement(MobileSearchPage, { allAttributes }));
+	assert.match(classic, /mobile-attribute-checklist/);
+	assert.doesNotMatch(classic, /journal-tag-picker|phone-clear/);
+});

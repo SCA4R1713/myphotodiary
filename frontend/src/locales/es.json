@@ -316,6 +316,8 @@
     "add": "Añadir"
   },
   "mobile": {
+    "photo": "Foto",
+    "discardChanges": "¿Descartar los cambios sin guardar?",
     "searchTab": "Búsqueda",
     "menu": "Menú",
     "quit": "Salir",
