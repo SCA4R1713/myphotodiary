@@ -37,11 +37,11 @@ import { MobilePage } from './MobilePage';
  * consistent with what just got proven to matter (a single, unambiguous
  * media type in `accept` alongside `capture`), rather than another guess.
  */
-export function MobileMoviePage({ currentDirectoryPath, onImported, onHome, onLogout }) {
+export function MobileMoviePage({ journal, currentDirectoryPath, onImported, onHome, onLogout }) {
 	const { t } = useTranslation();
 	return (
 		<MobilePage title={t('mobile.filmTitle')} onHome={onHome} onLogout={onLogout}>
-			<MobileImportForm
+			<MobileImportForm journal={journal}
 				capture="environment"
 				accept="video/mp4"
 				buttonLabel={t('mobile.recordVideo')}

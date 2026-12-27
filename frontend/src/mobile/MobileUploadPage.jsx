@@ -31,11 +31,11 @@ import { MobilePage } from './MobilePage';
  * full reasoning. "check" is legacy's own icon for this button
  * (`data-icon="check"` on the "1. Select files" step).
  */
-export function MobileUploadPage({ currentDirectoryPath, onImported, onHome, onLogout }) {
+export function MobileUploadPage({ journal, currentDirectoryPath, onImported, onHome, onLogout }) {
 	const { t } = useTranslation();
 	return (
 		<MobilePage title={t('mobile.publishPicturesTitle')} onHome={onHome} onLogout={onLogout}>
-			<MobileImportForm
+			<MobileImportForm journal={journal}
 				multiple
 				buttonLabel={t('mobile.selectPictures')}
 				buttonIcon="check"

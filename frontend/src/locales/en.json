@@ -316,6 +316,13 @@
     "add": "Add"
   },
   "mobile": {
+    "removeFile": "Remove {{name}} from selection",
+    "processing": "Processing on the server…",
+    "addFiles": "Add files",
+    "similarFiles": "Possible duplicate. Check files with the same name and size.",
+    "stopAfter": "Stop after this file",
+    "stopping": "Stopping after this file…",
+    "paused": "Upload stopped. Remaining files are still selected.",
     "filmstrip": "Filmstrip",
     "photo": "Photo",
     "discardChanges": "Discard unsaved changes?",

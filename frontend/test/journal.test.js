@@ -316,3 +316,48 @@ test('mobile filmstrip bounds the thumbnail count and marks the active video wit
 	assert.match(html, /aria-current="true"[^>]+picture-35000.*src="\/thumb-35000".*filmstrip-video-badge/);
 	assert.doesNotMatch(html, /\/full-|★/);
 });
+
+test('mobile import keeps the original file pickers and gates the new controls on the preview', async () => {
+	for (const [component, accept, capture] of [
+		['MobileUploadPage', 'image/*,video/*', false],
+		['MobileCameraPage', 'image/*', true],
+		['MobileMoviePage', 'video/mp4', true],
+	]) {
+		const page = (await vite.ssrLoadModule('/src/mobile/' + component + '.jsx'))[component];
+		for (const journal of [true, false]) {
+			const html = renderToStaticMarkup(createElement(page, { journal }));
+			assert.ok(html.includes('accept="' + accept + '"'));
+			assert.equal(html.includes('capture="environment"'), capture);
+			assert.equal(html.includes('multiple=""'), !capture);
+			assert.equal(html.includes('phone-pick'), journal);
+			if (journal) assert.match(html, /phone-send" disabled/);
+		}
+	}
+});
+
+test('shared imports show removable items and await a destination in existing-folder mode', async () => {
+	const { MobileImportForm } = await vite.ssrLoadModule('/src/mobile/MobileImportForm.jsx');
+	const { hasSimilarFiles } = await vite.ssrLoadModule('/src/mobile/MobileUploadQueue.jsx');
+	const photo = { name: 'sea.jpg', type: 'image/jpeg', size: 2011 };
+	const video = { name: 'walk.mp4', type: 'video/mp4', size: 4011 };
+	const initialFiles = [photo, video];
+	assert.equal(hasSimilarFiles(initialFiles), false);
+	assert.equal(hasSimilarFiles([photo, { ...photo }]), true);
+	assert.equal(hasSimilarFiles([photo, { ...photo, size: 2000 }]), false);
+	const render = targetPath => renderToStaticMarkup(createElement(MobileImportForm, { journal: true, initialFiles, targetPath }));
+	const empty = render(null);
+	assert.equal((empty.match(/class="phone-preview"/g) || []).length, 2);
+	assert.match(empty, /sea.jpg.*filmstrip-video-badge.*walk.mp4.*phone-send" disabled/);
+	assert.doesNotMatch(empty, /type="file"/);
+	assert.doesNotMatch(render('2023/03'), /phone-send" disabled/);
+	assert.match(render(undefined), /type="text"/);
+});
+
+test('mobile transfer distinguishes batch position from file progress and stops only between files', async () => {
+	const { MobileTransfer } = await vite.ssrLoadModule('/src/mobile/MobileUploadQueue.jsx');
+	const render = done => renderToStaticMarkup(createElement(MobileTransfer, {
+		progress: { done, total: 3, fraction: 0.25 }, file: { name: 'photo.jpg' },
+	}));
+	assert.match(render(1), /photo.jpg.*max="3" value="1.25".*25 %.*<button/);
+	assert.doesNotMatch(render(2), /<button/);
+});

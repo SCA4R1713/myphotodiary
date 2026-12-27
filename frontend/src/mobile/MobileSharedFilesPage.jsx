@@ -43,7 +43,7 @@ function readMode() {
 	}
 }
 
-export function MobileSharedFilesPage({ sharedId, currentDirectoryPath, onImported, onHome, onLogout }) {
+export function MobileSharedFilesPage({ journal, sharedId, currentDirectoryPath, onImported, onHome, onLogout }) {
 	const { t } = useTranslation();
 	const [files, setFiles] = useState(undefined); // undefined while loading, null when gone
 	const [previews, setPreviews] = useState([]);
@@ -74,10 +74,11 @@ export function MobileSharedFilesPage({ sharedId, currentDirectoryPath, onImport
 	}, [sharedId]);
 
 	useEffect(() => {
+		if (journal) return;
 		const urls = (files ?? []).slice(0, 12).map((file) => ({ url: URL.createObjectURL(file), video: file.type.startsWith('video/') }));
 		setPreviews(urls);
 		return () => urls.forEach((p) => URL.revokeObjectURL(p.url));
-	}, [files]);
+	}, [files, journal]);
 
 	async function handleImported(result) {
 		await discardSharedFiles(sharedId).catch(() => {});
@@ -96,9 +97,9 @@ export function MobileSharedFilesPage({ sharedId, currentDirectoryPath, onImport
 			{files === null && <p className="form-error">{t('mobile.sharedFilesUnavailable')}</p>}
 			{files && (
 				<>
-					<div className="mobile-shared-previews">
+					{!journal && <div className="mobile-shared-previews">
 						{previews.map((p) => (p.video ? <video key={p.url} src={p.url} muted /> : <img key={p.url} src={p.url} alt="" />))}
-					</div>
+					</div>}
 					<label className="mobile-target-option">
 						<input type="radio" name="sharedTarget" checked={mode === 'date'} onChange={() => changeMode('date')} />
 						{t('upload.sortAndCreateSequence')}
@@ -111,7 +112,7 @@ export function MobileSharedFilesPage({ sharedId, currentDirectoryPath, onImport
 					{mode === 'existing' && (
 						<MobileSequencePicker currentDirectoryPath={currentDirectoryPath} value={targetPath} onChange={setTargetPath} />
 					)}
-					<MobileImportForm
+					<MobileImportForm journal={journal}
 						initialFiles={files}
 						targetPath={mode === 'existing' ? targetPath : undefined}
 						buttonIcon="action"

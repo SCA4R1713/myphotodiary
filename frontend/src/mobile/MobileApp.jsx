@@ -476,6 +476,7 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 	if (activePage === 'shared') {
 		return (
 			<MobileSharedFilesPage
+				journal={journal}
 				sharedId={sharedId}
 				currentDirectoryPath={currentPath}
 				onImported={(result) => {
@@ -493,6 +494,7 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 	if (activePage === 'upload') {
 		const page = (
 			<MobileUploadPage
+				journal={journal}
 				currentDirectoryPath={currentPath}
 				onImported={handleImported}
 				onHome={() => setActivePage(null)}
@@ -504,6 +506,7 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 	if (activePage === 'camera') {
 		return (
 			<MobileCameraPage
+				journal={journal}
 				currentDirectoryPath={currentPath}
 				onImported={handleImported}
 				onHome={() => setActivePage(null)}
@@ -514,6 +517,7 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 	if (activePage === 'movie') {
 		return (
 			<MobileMoviePage
+				journal={journal}
 				currentDirectoryPath={currentPath}
 				onImported={handleImported}
 				onHome={() => setActivePage(null)}

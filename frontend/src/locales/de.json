@@ -316,6 +316,13 @@
     "add": "Hinzufügen"
   },
   "mobile": {
+    "removeFile": "{{name}} aus der Auswahl entfernen",
+    "processing": "Verarbeitung auf dem Server…",
+    "addFiles": "Dateien hinzufügen",
+    "similarFiles": "Mögliches Duplikat. Dateien mit gleichem Namen und gleicher Größe prüfen.",
+    "stopAfter": "Nach dieser Datei stoppen",
+    "stopping": "Stopp nach dieser Datei…",
+    "paused": "Übertragung gestoppt. Die übrigen Dateien bleiben ausgewählt.",
     "filmstrip": "Filmstreifen",
     "photo": "Foto",
     "discardChanges": "Ungespeicherte Änderungen verwerfen?",

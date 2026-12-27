@@ -42,11 +42,11 @@ import { MobilePage } from './MobilePage';
  * is therefore not offered; Publish still accepts a real video file
  * (library/files, or the device's own native camera app used separately).
  */
-export function MobileCameraPage({ currentDirectoryPath, onImported, onHome, onLogout }) {
+export function MobileCameraPage({ journal, currentDirectoryPath, onImported, onHome, onLogout }) {
 	const { t } = useTranslation();
 	return (
 		<MobilePage title={t('mobile.cameraTitle')} onHome={onHome} onLogout={onLogout}>
-			<MobileImportForm
+			<MobileImportForm journal={journal}
 				capture="environment"
 				accept="image/*"
 				buttonLabel={t('mobile.takePicture')}

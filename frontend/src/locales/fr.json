@@ -316,6 +316,13 @@
     "add": "Ajouter"
   },
   "mobile": {
+    "removeFile": "Retirer {{name}} de la sélection",
+    "processing": "Traitement par le serveur…",
+    "addFiles": "Ajouter des fichiers",
+    "similarFiles": "Doublon possible. Vérifiez les fichiers de même nom et de même taille.",
+    "stopAfter": "Arrêter après ce fichier",
+    "stopping": "Arrêt après ce fichier…",
+    "paused": "Envoi arrêté. Les fichiers restants sont toujours sélectionnés.",
     "filmstrip": "Pellicule",
     "photo": "Photo",
     "discardChanges": "Abandonner les modifications non enregistrées ?",

@@ -17,6 +17,8 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError, getCsrfHeader } from '../api/client';
+import { MobileUploadQueue, MobileTransfer } from './MobileUploadQueue';
+import { JournalIcon } from '../gallery/JournalNav';
 import { MobileIcon } from './MobileIcon';
 import { useForbiddenAwareError } from '../temporaryMessage';
 import { adaptiveUpload } from '../upload/adaptiveUpload';
@@ -101,7 +103,7 @@ function withUniqueName(file) {
 	return new File([file], `${base}-${Date.now()}${ext}`, { type: file.type, lastModified: file.lastModified });
 }
 
-export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple, buttonLabel, buttonIcon, currentDirectoryPath, onImported, initialFiles, targetPath }) {
+export function MobileImportForm({ journal, capture, accept = 'image/*,video/*', multiple, buttonLabel, buttonIcon, currentDirectoryPath, onImported, initialFiles, targetPath }) {
 	// `targetPath` (shared files only, 25/10/2026): undefined = sort by date into
 	// a new sequence (the default); a string = add every file to that existing
 	// folder; null = that option is on but no folder chosen yet.
@@ -115,6 +117,8 @@ export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple
 	const [sortAndCreate, setSortAndCreate] = useState(true);
 	const [subDirName, setSubDirName] = useState('');
 	const [selectedFiles, setSelectedFiles] = useState(initialFiles ?? []);
+	const stopRequested = useRef(false);
+	const [paused, setPaused] = useState(false);
 	const [uploading, setUploading] = useState(false);
 	const [progress, setProgress] = useState(null); // { done, total }
 	// A video being compressed before upload (28/10/2026): { name, fraction }.
@@ -141,7 +145,8 @@ export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple
 		// the same session never collide, without touching the duplicate-
 		// name guard itself.
 		const files = capture ? raw.map(withUniqueName) : raw;
-		setSelectedFiles(files);
+		setPaused(false);
+		setSelectedFiles(prev => journal && multiple ? [...prev, ...files] : files);
 	}
 
 	async function uploadOne(file) {
@@ -161,6 +166,9 @@ export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple
 			file,
 			url: `/api/import?${params.toString()}`,
 			headers: getCsrfHeader(),
+			onProgress: journal ? (loaded, total) => {
+				if (total > 0) setProgress(p => p && ({ ...p, fraction: Math.min(1, loaded / total) }));
+			} : undefined,
 			onCompressProgress: (fraction) => setCompressing(fraction == null ? null : { name: file.name, fraction }),
 		}).promise;
 		let body = null;
@@ -188,6 +196,8 @@ export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple
 			setError(t('directoryDetail.invalidSequenceName'));
 			return;
 		}
+		stopRequested.current = false;
+		setPaused(false);
 		setUploading(true);
 		setError(null);
 		setProgress({ done: 0, total: selectedFiles.length });
@@ -200,6 +210,11 @@ export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple
 		let lastResult = null;
 		const failed = [];
 		for (let i = 0; i < selectedFiles.length; i++) {
+			if (stopRequested.current) {
+				failed.push(...selectedFiles.slice(i).map(file => ({ file, message: null })));
+				setPaused(true);
+				break;
+			}
 			const file = selectedFiles[i];
 			try {
 				lastResult = await uploadOne(file);
@@ -211,8 +226,10 @@ export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple
 				}
 				failed.push({ file, message: err.message });
 			}
-			setProgress((p) => ({ ...p, done: p.done + 1 }));
+			setCompressing(null);
+			if (i + 1 < selectedFiles.length) setProgress({ total: selectedFiles.length, done: i + 1 });
 		}
+		setCompressing(null);
 		setUploading(false);
 		setProgress(null);
 		setSelectedFiles(failed.map((f) => f.file));
@@ -220,7 +237,7 @@ export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple
 			if (lastResult) onImported(lastResult);
 		} else if (failed.some((f) => f.message)) {
 			setError(
-				[t('mobile.someFilesFailed', { count: failed.length }), ...failed.filter((f) => f.message).map((f) => `${f.file.name}: ${f.message}`)].join('\n'),
+				[t('mobile.someFilesFailed', { count: failed.filter(f => f.message).length }), ...failed.filter((f) => f.message).map((f) => `${f.file.name}: ${f.message}`)].join('\n'),
 			);
 		}
 	}
@@ -232,6 +249,63 @@ export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple
 			: progress
 				? t('mobile.uploadingProgress', { done: progress.done, total: progress.total })
 				: t('mobile.uploading');
+
+	const picker = (
+		<input
+			ref={fileInputRef}
+			type="file"
+			accept={accept}
+			capture={capture}
+			multiple={multiple}
+			className="mobile-hidden-file-input"
+			onChange={handleFilesSelected}
+			disabled={uploading}
+		/>
+	);
+
+	if (journal) {
+		const canSend = selectedFiles.length > 0 && (!toExisting || targetPath);
+		return (
+			<div className="phone-import">
+				{!initialFiles && (
+					<>
+						{picker}
+						<button className="phone-pick" type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+							{capture ? <MobileIcon name={buttonIcon} /> : <JournalIcon name="gallery" />}
+							{multiple && selectedFiles.length ? t('mobile.addFiles') : buttonLabel}
+						</button>
+					</>
+				)}
+				{!toExisting && (
+					<section className="phone-destination">
+						{!initialFiles && <label>
+							<input type="checkbox" checked={sortAndCreate} onChange={event => setSortAndCreate(event.target.checked)} />
+							{t('upload.sortAndCreateSequence')}
+						</label>}
+						{sortAndCreate ? (
+							<input type="text" aria-label={t('upload.sequenceNamePlaceholder')} placeholder={t('upload.sequenceNamePlaceholder')}
+								value={subDirName} onChange={event => setSubDirName(event.target.value)} />
+						) : <strong>{t('mobile.importTarget', { path: currentDirectoryPath || t('directoryTree.root') })}</strong>}
+					</section>
+				)}
+				{paused && selectedFiles.length > 0 && <p role="status">{t('mobile.paused')}</p>}
+				{error && <p role="alert" className="form-error mobile-import-error">{error}</p>}
+				{selectedFiles.length > 0 && (
+					<MobileUploadQueue files={selectedFiles} onRemove={index => {
+						setSelectedFiles(files => files.filter((_, i) => index !== i));
+						setError(null);
+					}} />
+				)}
+				<footer>
+					<button type="button" className="phone-send" onClick={handleUpload} disabled={uploading || !canSend}>
+						<JournalIcon name="upload" />{t('mobile.upload')}
+					</button>
+				</footer>
+				{uploading && progress && <MobileTransfer progress={progress} file={selectedFiles[progress.done]} compressing={compressing}
+					onStop={() => { stopRequested.current = true; }} />}
+			</div>
+		);
+	}
 
 	if (initialFiles) {
 		return (
@@ -283,16 +357,7 @@ export function MobileImportForm({ capture, accept = 'image/*,video/*', multiple
 				</label>
 			</div>
 			{error && <p className="form-error mobile-import-error">{error}</p>}
-			<input
-				ref={fileInputRef}
-				type="file"
-				accept={accept}
-				capture={capture}
-				multiple={multiple}
-				className="mobile-hidden-file-input"
-				onChange={handleFilesSelected}
-				disabled={uploading}
-			/>
+			{picker}
 			<button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
 				{buttonLabel} <MobileIcon name={buttonIcon} />
 			</button>
