@@ -316,6 +316,7 @@
     "add": "Hinzufügen"
   },
   "mobile": {
+    "searchTab": "Suche",
     "menu": "Menü",
     "quit": "Beenden",
     "go": "Los",

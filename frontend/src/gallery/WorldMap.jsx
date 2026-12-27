@@ -77,10 +77,11 @@ function PhotoPanel({ group, onClose, onZoom, onOpen }) {
 	);
 }
 
-export function WorldMap({ navigation, settings, onOpen }) {
+export function WorldMap({ navigation, settings, onOpen, mobile = false }) {
 	const { t, i18n } = useTranslation();
 	const container = useRef(null);
 	const map = useRef(null);
+	const [filtersOpen, setFiltersOpen] = useState(false);
 	const [points, setPoints] = useState(null);
 	const [failed, setFailed] = useState(false);
 	const [retry, setRetry] = useState(0);
@@ -175,8 +176,9 @@ export function WorldMap({ navigation, settings, onOpen }) {
 	return (
 		<div className="journal-gallery gallery-screen world-screen">
 			<div className="gallery-layout">
-				<aside className="gallery-sidebar">
-					<JournalNav {...navigation} />
+				<aside className="gallery-sidebar" hidden={mobile && !filtersOpen}>
+					{mobile ? <button type="button" onClick={() => setFiltersOpen(false)}>{t('common.close')} ×</button>
+						: <JournalNav {...navigation} />}
 					<div className="world-filters">
 						<label>{t('world.year')}
 							<select value={year} onChange={e => { setYear(e.target.value); setMonth(''); setEvent(''); }}>
@@ -208,7 +210,8 @@ export function WorldMap({ navigation, settings, onOpen }) {
 				</aside>
 				<main className="world-main">
 					<header>
-						<h1>{t('world.title')}</h1>
+						<h1>{t(mobile ? 'nav.world' : 'world.title')}</h1>
+						{mobile && <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)}>{t('journal.filters')}</button>}
 						{points && <span aria-live="polite">{t('world.photos', { count: photoCount(visible) })}</span>}
 						<button type="button" disabled={!visible.length} onClick={() => fit(map.current, visible)}>{t('geolocation.fit')}</button>
 					</header>

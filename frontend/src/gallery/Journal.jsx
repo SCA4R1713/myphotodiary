@@ -79,7 +79,7 @@ export function JournalDetails({ directory, image, onSequence, onImage }) {
 	);
 }
 
-function Thumbnail({ src, fallback }) {
+export function Thumbnail({ src, fallback }) {
 	const { t } = useTranslation();
 	const [url, setUrl] = useState(src);
 	const failed = !url;
@@ -193,7 +193,7 @@ export function JournalFolders({ path, list, onSelect, onUp, disableShortcuts })
 	);
 }
 
-function FolderTiles({ parent, nodes, onSelect }) {
+export function FolderTiles({ parent, nodes, onSelect }) {
 	const [covers, setCovers] = useState(new Map());
 	useEffect(() => {
 		if (!nodes.length) return;

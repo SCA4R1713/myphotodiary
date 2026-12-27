@@ -17,10 +17,10 @@
 // Keep only display choices on this browser, scoped to the signed-in user.
 const defaults = { journal: false, theme: 'light', stripVisible: true };
 
-export function readPreferences(userName) {
+export function readPreferences(userName, surface = 'desktop') {
 	if (!userName) return defaults;
 	try {
-		const value = JSON.parse(localStorage.getItem('mpd-display:' + userName));
+		const value = JSON.parse(localStorage.getItem(preferenceKey(userName, surface)));
 		if (!value) return defaults;
 		return {
 			journal: value.journal === true,
@@ -32,11 +32,15 @@ export function readPreferences(userName) {
 	}
 }
 
-export function rememberPreferences(userName, { journal, theme, stripVisible }) {
+export function rememberPreferences(userName, { journal, theme, stripVisible }, surface = 'desktop') {
 	if (!userName) return;
 	try {
-		localStorage.setItem('mpd-display:' + userName, JSON.stringify({ journal, theme, stripVisible }));
+		localStorage.setItem(preferenceKey(userName, surface), JSON.stringify({ journal, theme, stripVisible }));
 	} catch {
 		// In restricted browsers the choices still work during this visit.
 	}
+}
+
+function preferenceKey(userName, surface) {
+	return (surface === 'mobile' ? 'mpd-mobile:' : 'mpd-display:') + userName;
 }

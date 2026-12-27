@@ -81,7 +81,7 @@ test('the breadcrumb offers only ancestors as navigation targets', async () => {
 	assert.match(html, /Root<\/button>.*2026<\/button>.*July<\/button>.*aria-current="page">Sea/);
 });
 
-test('desktop preferences survive sign-out and stay separate per account', async (t) => {
+test('desktop and mobile preferences survive sign-out and stay separate per account', async (t) => {
 	const { readPreferences, rememberPreferences } = await import('../src/gallery/journalSession.js');
 	const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 	t.after(() => {
@@ -100,6 +100,10 @@ test('desktop preferences survive sign-out and stay separate per account', async
 	assert.deepEqual(readPreferences('bob'), defaults);
 	assert.deepEqual(readPreferences('alice'), prefs);
 	rememberPreferences('alice', { ...prefs, theme: 'account' });
+	assert.deepEqual(readPreferences('alice', 'mobile'), defaults);
+	rememberPreferences('alice', prefs, 'mobile');
+	assert.deepEqual(readPreferences('alice', 'mobile'), prefs);
+	assert.deepEqual(readPreferences('bob', 'mobile'), defaults);
 	assert.equal(readPreferences('alice').theme, 'account');
 	Object.defineProperty(globalThis, 'localStorage', { get() { throw new Error('Storage disabled'); } });
 	assert.doesNotThrow(() => rememberPreferences('alice', prefs));
@@ -248,4 +252,31 @@ test('world map batches 42,000 co-located photos into a single marker', async ()
 	const groups = groupPoints(points, () => ({ x: 150, y: 120 }), 1200, 800);
 	assert.equal(groups.length, 1);
 	assert.equal(groups[0].count, 42000);
+});
+
+test('mobile tabs keep their order and the photo has separate open and rating controls', async () => {
+	const { MobileTabs, MobileLibrary } = await vite.ssrLoadModule('/src/mobile/MobileLibrary.jsx');
+	const tabs = renderToStaticMarkup(createElement(MobileTabs, { active: 'world' }));
+	const labels = ['nav.gallery', 'mobile.searchTab', 'nav.world', 'mobile.publish'].map(key => i18n.t(key));
+	assert.deepEqual([...tabs.matchAll(/<\/svg>([^<]+)<\/button>/g)].map(match => match[1]), labels);
+	assert.equal((tabs.match(/aria-current="page"/g) || []).length, 1);
+	const html = renderToStaticMarkup(createElement(MobileLibrary, {
+		path: directory.path, directory, scroll: { current: { top: 0 } }, images: [{ ...image, gridUrl: '/grid' }], nodes: [], currentId: image.id,
+	}));
+	assert.match(html, /phone-open.*aria-current="true".*src="\/grid".*<\/button>.*phone-rate.*★ 4/);
+	assert.match(html, /Our weekend/);
+});
+
+test('both mobile menus respect the capture setting and offer a way to switch views', async () => {
+	const { MobileMenuPanel } = await vite.ssrLoadModule('/src/mobile/MobileMenuPanel.jsx');
+	for (const journal of [true, false]) {
+		const menu = props => renderToStaticMarkup(createElement(MobileMenuPanel, { journal, ...props }));
+		const basic = menu({});
+		assert.ok(basic.includes(i18n.t(journal ? 'journal.classic' : 'journal.preview')));
+		const capture = menu({ onCamera() {}, onFilm() {} });
+		for (const action of ['mobile.camera', 'mobile.film']) {
+			assert.ok(!basic.includes(i18n.t(action)));
+			assert.ok(capture.includes(i18n.t(action)));
+		}
+	}
 });

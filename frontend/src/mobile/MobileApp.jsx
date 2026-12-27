@@ -14,7 +14,7 @@
  * limitations under the License.
  ******************************************************************************/
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthContext';
 import { galleryApi } from '../api/gallery';
@@ -22,6 +22,11 @@ import { attributeApi, directoryTreeApi, meApi, searchApi } from '../api/navigat
 import { shareApi } from '../api/share';
 import { appSettingsApi } from '../api/appSettings';
 import { copyTextToClipboard } from '../clipboard';
+import { JournalBrand, JournalIcon } from '../gallery/JournalNav';
+import { WorldMap } from '../gallery/WorldMap';
+import { readPreferences, rememberPreferences } from '../gallery/journalSession';
+import { MobileLibrary, MobileTabs } from './MobileLibrary';
+import './mobileJournal.css';
 import { MobileIcon } from './MobileIcon';
 import { MobileImageViewer } from './MobileImageViewer';
 import { MobileMosaicView } from './MobileMosaicView';
@@ -76,6 +81,33 @@ import { useForbiddenAwareError } from '../temporaryMessage';
  * overlay it) but not with a full page.
  */
 export function MobileApp() {
+	const [account, setAccount] = useState(null);
+	const [display, setDisplay] = useState(null);
+	useEffect(() => {
+		let cancelled = false;
+		function ready(me) {
+			if (cancelled) return;
+			setAccount(me);
+			setDisplay(readPreferences(me.userName, 'mobile'));
+		}
+		meApi.get().then(ready).catch(() => ready({}));
+		return () => { cancelled = true; };
+	}, []);
+	if (!display) return <div className="app-loading" />;
+	function change(patch) {
+		const next = { ...display, ...patch };
+		setDisplay(next);
+		rememberPreferences(account.userName, next, 'mobile');
+	}
+	return (
+		<div className={display.journal ? `mobile-v3 journal-shell${display.theme === 'dark' ? ' journal-dark' : ''}` : undefined}>
+			<MobileSession onlineCapture={!!account.onlineCapture} journal={display.journal}
+				dark={display.theme === 'dark'} change={change} />
+		</div>
+	);
+}
+
+function MobileSession({ onlineCapture, journal, dark, change }) {
 	const { t } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
 	const [videoSharingAllowed, setVideoSharingAllowed] = useState(false);
@@ -127,7 +159,11 @@ export function MobileApp() {
 	// deliberately does *not* reset it back to 'single' (only session start
 	// does, per the ask), so mosaic-browsing several sequences in a row
 	// doesn't mean re-pinching back into it after every navigation.
-	const [viewMode, setViewMode] = useState('single');
+	const [viewMode, setViewMode] = useState(journal ? 'library' : 'single');
+	const requestId = useRef(0);
+	const searchRequest = useRef(0);
+	const libraryScroll = useRef({ top: 0 });
+	const [loading, setLoading] = useState(false);
 	// The header/footer corner buttons (Menu/Quit/Go/Edit) - visible by
 	// default at session start (explicit ask, 13/09/2026 - MobileApp
 	// remounts fresh on every sign-in, App.jsx's own `isAuthenticated ?
@@ -168,18 +204,8 @@ export function MobileApp() {
 	const [ratingError, setRatingError] = useState(null);
 	const reportRatingError = useForbiddenAwareError(setRatingError);
 
-	// "Online capture" user setting (26/10/2026, explicit ask) - the menu's
-	// Camera and Film entries are hidden unless it is on. Edited from the
-	// desktop Admin -> Configure screen (mobile has none). Hidden while
-	// /api/me is still loading or failed: off is the default.
-	const [onlineCapture, setOnlineCapture] = useState(false);
-
 	useEffect(() => {
 		attributeApi.listAll().then(setAllAttributes).catch(reportError);
-		meApi
-			.get()
-			.then((me) => setOnlineCapture(Boolean(me.onlineCapture)))
-			.catch(() => {});
 	}, []);
 
 	// One function for both "browse into a subdirectory" (explorer.changeDir)
@@ -212,6 +238,8 @@ export function MobileApp() {
 	// there).
 	const navigateTo = useCallback(
 		async (path, node, preferredImageId) => {
+			const request = ++requestId.current;
+			setLoading(true);
 			setError(null);
 			try {
 				let resolved = null;
@@ -259,12 +287,17 @@ export function MobileApp() {
 						}
 					}
 				}
+				if (request !== requestId.current) return;
+				const [kids, imgs] = await Promise.all([
+					directoryTreeApi.listChildren(path),
+					resolved ? galleryApi.listImages(resolved.id) : [],
+				]);
+				if (request !== requestId.current) return;
+				libraryScroll.current = { top: 0 };
 				setSearchActive(false);
 				setCurrentPath(path);
 				setBrowsedDirectory(resolved);
-				const kids = await directoryTreeApi.listChildren(path);
 				setSubdirectories(kids);
-				const imgs = resolved ? await galleryApi.listImages(resolved.id) : [];
 				setImages(imgs);
 				setCurrentId(preferredImageId != null && imgs.some((img) => img.id === preferredImageId) ? preferredImageId : (imgs[0]?.id ?? null));
 				// The Navigation panel is no longer closed here just because the
@@ -277,7 +310,9 @@ export function MobileApp() {
 				// 09/09/2026, see its own doc) - the moment the user actually
 				// wants to look at or browse the image rather than the tree.
 			} catch (err) {
-				reportError(err);
+				if (request === requestId.current) reportError(err);
+			} finally {
+				if (request === requestId.current) setLoading(false);
 			}
 		},
 		[],
@@ -296,19 +331,24 @@ export function MobileApp() {
 
 	const currentIndex = images.findIndex((img) => img.id === currentId);
 	const currentImage = currentIndex >= 0 ? images[currentIndex] : null;
-	const activeDirectory = searchActive ? searchResultDirectory : browsedDirectory;
+	const activeDirectory = searchActive
+		? (searchResultDirectory?.id === currentImage?.directoryId ? searchResultDirectory : null)
+		: browsedDirectory;
 
 	useEffect(() => {
 		if (!searchActive || currentImage == null) return;
 		if (searchResultDirectory?.id === currentImage.directoryId) return;
+		let cancelled = false;
 		directoryTreeApi
 			.byId(currentImage.directoryId)
-			.then(setSearchResultDirectory)
-			.catch(reportError);
+			.then(result => { if (!cancelled) setSearchResultDirectory(result); })
+			.catch(err => { if (!cancelled) reportError(err); });
+		return () => { cancelled = true; };
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [searchActive, currentImage?.directoryId]);
 
 	async function handleSearch(filters) {
+		const request = ++searchRequest.current;
 		// Real bug found live (03/09/2026): a single, unpaged request left
 		// `pageSize` unset, which the backend then defaults to the signed-in
 		// user's own `maxQueryLength` setting (10 by default) - any match
@@ -329,10 +369,15 @@ export function MobileApp() {
 		let allImages = [];
 		while (true) {
 			const result = await searchApi.search({ ...filters, page, pageSize: 100 });
+			if (request !== searchRequest.current) return;
 			allImages = allImages.concat(result.images);
 			if (!result.hasMore) break;
 			page += 1;
 		}
+		requestId.current++;
+		setLoading(false);
+		libraryScroll.current = { top: 0 };
+		if (journal) showLibrary();
 		setSearchActive(true);
 		setLastSearchFilters(filters);
 		setSearchResultDirectory(null);
@@ -374,12 +419,51 @@ export function MobileApp() {
 	// A fresh import can land anywhere (EXIF auto-sort) - re-navigate to wherever it actually went, same as
 	// desktop's handleImported walking the tree to the new path.
 	function handleImported(importResponse) {
+		if (journal) showLibrary();
 		setActivePage(null);
 		navigateTo(importResponse.directory.path, { path: importResponse.directory.path, indexed: true, imageCount: 1 });
 	}
 
+	function showLibrary() {
+		setActivePage(null);
+		setActivePanel(null);
+		setPostitVisible(false);
+		setControlsVisible(true);
+		setViewMode('library');
+	}
+
+	function goHome() {
+		showLibrary();
+		navigateTo('', null);
+	}
+
+	function selectTab(tab) {
+		if (activePage === 'search' && tab !== 'search') searchRequest.current++;
+		setActivePanel(null);
+		if (tab === 'gallery') {
+			if (searchActive) navigateTo(currentPath, null);
+			showLibrary();
+		} else setActivePage(tab);
+	}
+
+	const library = journal && viewMode === 'library';
+	const tabs = journal && <MobileTabs active={activePage || (searchActive ? 'search' : 'gallery')} onSelect={selectTab} />;
+
+	if (journal && activePage === 'world') {
+		return <div className="phone-tab-page">
+			<WorldMap mobile onOpen={({ directoryPath, imageId }) => {
+				setActivePage(null);
+				setControlsVisible(true);
+				setViewMode('single');
+				navigateTo(directoryPath, null, imageId);
+			}} />
+			{tabs}
+		</div>;
+	}
+
 	if (activePage === 'search') {
-		return <MobileSearchPage allAttributes={allAttributes} onSearch={handleSearch} onHome={() => setActivePage(null)} onLogout={logout} />;
+		const page = <MobileSearchPage allAttributes={allAttributes} onSearch={handleSearch} onHome={() => { searchRequest.current++; setActivePage(null); }} onLogout={logout} />;
+		return journal ? <div className="phone-tab-page">{page}{tabs}</div> : page;
 	}
 	if (activePage === 'shared') {
 		return (
@@ -399,7 +483,7 @@ export function MobileApp() {
 		);
 	}
 	if (activePage === 'upload') {
-		return (
+		const page = (
 			<MobileUploadPage
 				currentDirectoryPath={currentPath}
 				onImported={handleImported}
@@ -407,6 +491,7 @@ export function MobileApp() {
 				onLogout={logout}
 			/>
 		);
+		return journal ? <div className="phone-tab-page">{page}{tabs}</div> : page;
 	}
 	if (activePage === 'camera') {
 		return (
@@ -691,10 +776,12 @@ export function MobileApp() {
 			return;
 		}
 		setCurrentId(id);
+		if (journal) setViewMode('single');
 	}
 
 	return (
-		<div className="mobile-home-page">
+		<div className={`mobile-home-page${library ? ' phone-library' : ''}`}>
+			{journal && activePanel && <button type="button" className="phone-scrim" aria-label={t('common.close')} onClick={() => setActivePanel(null)} />}
 			<MobileSlidePanel open={activePanel === 'nav'}>
 				<MobileNavPanel
 					currentPath={currentPath}
@@ -707,8 +794,15 @@ export function MobileApp() {
 
 			<MobileSlidePanel open={activePanel === 'menu'}>
 				<MobileMenuPanel
+					journal={journal}
+					onLogout={logout}
+					onSwitch={() => {
+						change({ journal: !journal });
+						if (journal) setViewMode('single');
+						else showLibrary();
+					}}
 					onClose={() => setActivePanel(null)}
-					onHome={() => setActivePage(null)}
+					onHome={journal ? goHome : () => setActivePage(null)}
 					onGo={toggleNav}
 					onSearch={() => setActivePage('search')}
 					onCamera={onlineCapture ? () => setActivePage('camera') : null}
@@ -750,13 +844,23 @@ export function MobileApp() {
 				    tap stays unambiguous either way - selecting a thumbnail
 				    on this screen, nothing on the single-image screen. */}
 				<header className={`mobile-home-header${controlsVisible ? ' visible' : ''}${activePanel ? ' shifted' : ''}`}>
-					<button type="button" onClick={toggleMenu}>
-						<MobileIcon name="bars" /> {t('mobile.menu')}
+					<button type="button" onClick={toggleMenu} aria-label={t('mobile.menu')}>
+						<MobileIcon name="bars" /> {journal ? null : t('mobile.menu')}
 					</button>
-					<img className="mobile-home-logo" src="/legacy/photodiary-banner-short.png" alt={t('common.appName')} />
-					<button type="button" onClick={logout}>
-						{t('mobile.quit')} <MobileIcon name="power" />
-					</button>
+					{journal ? (
+						<>
+							<JournalBrand onHome={goHome} />
+							<button type="button" aria-label={t(dark ? 'journal.light' : 'journal.dark')}
+								onClick={() => change({ theme: dark ? 'light' : 'dark' })}>
+								<JournalIcon name={dark ? 'sun' : 'moon'} />
+							</button>
+						</>
+					) : <>
+						<img className="mobile-home-logo" src="/legacy/photodiary-banner-short.png" alt={t('common.appName')} />
+						<button type="button" onClick={logout}>
+							{t('mobile.quit')} <MobileIcon name="power" />
+						</button>
+					</>}
 				</header>
 
 				{/* Not rendered here while the nav panel is open (13/09/2026) - that
@@ -767,7 +871,15 @@ export function MobileApp() {
 				{error && activePanel !== 'nav' && <p className="form-error">{error}</p>}
 
 				<div className={`mobile-home-content${activePanel ? ' shifted' : ''}`}>
-					{viewMode === 'mosaic' ? (
+					{library ? (
+						<MobileLibrary key={searchActive ? 'results' : '/' + currentPath} path={currentPath}
+							nodes={subdirectories} directory={browsedDirectory} images={images} currentId={currentId}
+							search={searchActive} loading={loading} scroll={libraryScroll}
+							onBack={cdParent} onFolder={node => navigateTo(node.path, node)}
+							onOpen={id => { setCurrentId(id); setViewMode('single'); }}
+							onRate={handleMosaicRate} onShare={toggleShare} onMosaic={() => setViewMode('mosaic')}
+							onEdit={() => setActivePage('dirEdit')} />
+					) : viewMode === 'mosaic' ? (
 						<MobileMosaicView
 							images={images}
 							currentId={currentId}
@@ -803,17 +915,23 @@ export function MobileApp() {
 					)}
 				</div>
 
-				<footer className={`mobile-home-footer${controlsVisible ? ' visible' : ''}${activePanel ? ' shifted' : ''}`}>
+				{library ? tabs : <footer className={`mobile-home-footer${controlsVisible ? ' visible' : ''}${activePanel ? ' shifted' : ''}`}>
+					{journal && <button type="button" onClick={showLibrary}>
+						<JournalIcon name="gallery" /> {t('nav.gallery')}
+					</button>}
 					<button type="button" onClick={toggleNav}>
 						<MobileIcon name="bullets" /> {t('mobile.go')}
 					</button>
 					<button type="button" onClick={toggleShare}>
 						<MobileIcon name="share" /> {t('mobile.share')}
 					</button>
-					<button type="button" onClick={() => setPostitVisible((v) => !v)}>
+					<button type="button" onClick={() => {
+						if (journal && viewMode === 'mosaic') setViewMode('single');
+						setPostitVisible(v => !v);
+					}}>
 						<MobileIcon name="comment" /> {t('mobile.edit')}
 					</button>
-				</footer>
+				</footer>}
 			</div>
 		</div>
 	);

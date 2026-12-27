@@ -1,0 +1,225 @@
+/*******************************************************************************
+ * Copyright 2014-2026 Marc Lamberton
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ ******************************************************************************/
+
+.mobile-v3 {
+	font: 15px/1.4 system-ui, sans-serif;
+	color: var(--ink);
+	background: var(--paper);
+	--phone-x: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+	--phone-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.mobile-v3.journal-dark { color-scheme: dark; }
+.mobile-v3 :is(.mobile-home-page, .mobile-page, .mobile-side-panel, .mobile-side-panel-inner, .mobile-share-popup) {
+	background: var(--paper);
+	color: var(--ink);
+}
+.mobile-v3 button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	padding: 0.45rem;
+	border: 0;
+	border-radius: 12px;
+	background: transparent;
+	color: inherit;
+	box-shadow: none;
+	font: 600 0.9rem system-ui, sans-serif;
+	min-height: 44px;
+	min-width: 44px;
+	touch-action: manipulation;
+}
+.mobile-v3 :is(.mobile-home-header, .mobile-home-footer, .mobile-page-header, .mobile-side-panel, .mobile-share-popup) button {
+	border: none;
+	color: inherit;
+	text-shadow: none;
+}
+.mobile-v3 :is(.import-options, .mobile-selected-files, .mobile-panel-current-path, .mobile-rating-name, .mobile-picker-count, .mobile-picker-empty, .mobile-shared-hint) { color: var(--ink); }
+.mobile-v3 .mobile-rating-popup .mobile-rating-name { color: var(--ink); }
+.mobile-v3 .mobile-share-popup .mobile-share-close { color: var(--violet); }
+.mobile-v3 .br-widget a {
+	background: none;
+	width: min(8vw, 34px);
+	height: 40px;
+	color: var(--muted);
+	text-decoration: none;
+	text-align: center;
+	font: 24px/40px system-ui, sans-serif;
+}
+.mobile-v3 .br-widget a::before { content: '☆'; }
+.mobile-v3 .br-widget a.br-active::before { content: '★'; color: var(--violet); }
+.mobile-v3 button:disabled { opacity: 0.45; }
+.mobile-v3 button:active { background: var(--tint); color: var(--violet); }
+.mobile-v3 .mobile-icon { width: 21px; height: 21px; }
+.mobile-v3 .mobile-home-header, .mobile-v3 .mobile-page-header {
+	box-sizing: border-box;
+	background: var(--paper);
+	padding: calc(6px + env(safe-area-inset-top)) var(--phone-x) 6px;
+	border-bottom: 1px solid var(--line);
+	color: var(--ink);
+}
+.mobile-v3 .mobile-home-header > button:first-child { margin-left: -9px; }
+.mobile-v3 .mobile-home-header > button:last-child { margin-right: -9px; color: var(--violet); }
+.mobile-v3 button.journal-brand {
+	width: auto;
+	height: auto;
+	font-weight: 800;
+	font-size: 19px;
+	letter-spacing: -0.05em;
+	padding: 0;
+}
+.mobile-v3 .journal-brand svg { height: 30px; width: 30px; }
+.phone-library .mobile-home-main, .phone-tab-page {
+	display: flex;
+	flex-direction: column;
+	height: 100dvh;
+	overflow: hidden;
+}
+.phone-library .mobile-home-header { position: static; flex: none; }
+.phone-library .mobile-home-content, .phone-tab-page > .mobile-page { height: auto; min-height: 0; flex: 1; }
+.phone-collection {
+	box-sizing: border-box;
+	height: 100%;
+	padding: 0 var(--phone-x) 2rem;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.phone-title, .phone-photo-title {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--violet);
+}
+.phone-title { margin: 0.7rem 0 1rem; }
+.phone-parent + .phone-title { margin-top: 0; }
+.phone-title h1, .phone-photo-title h2 {
+	flex: 1;
+	margin: 0;
+	font: 760 1.9rem/1.15 system-ui, sans-serif;
+	color: var(--ink);
+	letter-spacing: -0.045em;
+	overflow-wrap: anywhere;
+}
+.phone-photo-title { margin: 1rem 0 0.45rem; }
+.phone-photo-title h2 { font-size: 1.1rem; letter-spacing: -0.025em; }
+.phone-collection > p { color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.mobile-v3 .phone-parent { padding-left: 0; color: var(--violet); margin-top: 0.3rem; }
+.phone-collection .journal-folders {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(44%, 175px), 1fr));
+	gap: 1.15rem 12px;
+}
+.phone-collection .journal-folders button {
+	flex-direction: column;
+	align-items: stretch;
+	text-align: left;
+	justify-content: flex-start;
+	padding: 0;
+	gap: 0.18rem;
+	overflow-wrap: anywhere;
+}
+.phone-collection .journal-folders button > :not(.journal-cover) { margin: 0 0.15rem; }
+.phone-collection .journal-folders .journal-cover { aspect-ratio: 1.35; border-radius: 15px; margin-bottom: 0.32rem; }
+.phone-collection .journal-folders strong { font-weight: 680; letter-spacing: -0.02em; }
+.phone-collection .journal-folders button > span:not(.journal-cover) { font-size: 0.8rem; }
+.phone-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30%, 142px), 1fr)); gap: 5px; }
+.phone-picture { position: relative; aspect-ratio: 1; min-width: 0; }
+.mobile-v3 .phone-open { width: 100%; height: 100%; padding: 0; display: block; overflow: hidden; position: absolute; inset: 0; }
+.phone-open img, .phone-open .journal-missing { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; background: var(--soft); }
+.phone-open[aria-current="true"] { outline: 2px solid var(--violet); outline-offset: -2px; }
+.mobile-v3 .phone-rate { position: absolute; right: 0; bottom: 0; padding: 5px; justify-content: flex-end; align-items: flex-end; }
+.phone-rate span { background: #101021b8; color: white; border-radius: 1rem; font-size: 0.83rem; padding: 3px 7px; }
+.phone-empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
+.phone-tabs, .mobile-v3 .mobile-home-footer {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	background: var(--paper);
+	border-top: 1px solid var(--line);
+	padding: 6px 6px var(--phone-bottom);
+	color: var(--muted);
+	flex: none;
+}
+.phone-tabs button, .mobile-v3 .mobile-home-footer button {
+	flex-direction: column;
+	font-size: clamp(10px, 2.85vw, 13px);
+	line-height: 1.2;
+	letter-spacing: -0.025em;
+	gap: 4px;
+	padding-inline: 1px;
+	overflow-wrap: anywhere;
+}
+.phone-tabs svg, .mobile-v3 .mobile-home-footer svg { width: 22px; height: 22px; }
+.phone-tabs button[aria-current] { color: var(--violet); background: var(--tint); }
+.mobile-v3 .mobile-home-page:not(.phone-library) { background: #101017; }
+.mobile-v3 .mobile-home-page:not(.phone-library) :is(.mobile-home-header, .mobile-home-footer) {
+	background: #12111be8;
+	color: white;
+	border-color: #ffffff20;
+}
+.mobile-v3 .mobile-home-page:not(.phone-library) .mobile-home-header > button:last-child { color: white; }
+.mobile-v3 .mobile-home-page:not(.phone-library) .form-error { position: absolute; top: 4rem; z-index: 3; background: var(--paper); }
+.mobile-v3 .phone-scrim { position: absolute; inset: 0; z-index: 5; background: #08091a66; border-radius: 0; width: 100%; }
+.mobile-v3 .mobile-side-panel { z-index: 6; }
+.mobile-v3 .mobile-side-panel-inner { padding-top: calc(1rem + env(safe-area-inset-top)); }
+.mobile-v3 .mobile-panel-list button { justify-content: flex-start; text-align: left; gap: 0.8rem; }
+.mobile-v3 .mobile-panel-list button:hover, .mobile-v3 .mobile-panel-list li:first-child button { background: var(--tint); color: var(--violet); }
+.mobile-v3 .mobile-share-popup { border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 15px 40px #120e2933; }
+.mobile-v3 .mobile-share-popup button { background: var(--soft); }
+.mobile-v3 .mobile-page-header button { color: var(--violet); padding: 0; }
+.mobile-v3 .mobile-page-header { gap: 0.6rem; }
+.mobile-v3 .mobile-page-title { text-align: center; overflow-wrap: anywhere; font-weight: 720; font-size: 1rem; color: var(--ink); min-width: 0; }
+.mobile-v3 .mobile-page-content { padding: 1.15rem var(--phone-x) calc(1.25rem + var(--phone-bottom)); }
+.mobile-v3 .mobile-page-content label { font-size: 0.88rem; font-weight: 580; min-width: 0; }
+.mobile-v3 .mobile-page-content :is(input, select, textarea) {
+	background: var(--soft);
+	border: 1px solid var(--line);
+	color: var(--ink);
+	border-radius: 10px;
+	padding: 0.65rem;
+	box-sizing: border-box;
+	min-width: 0;
+	max-width: 100%;
+	accent-color: var(--violet);
+	font-size: 16px;
+}
+.mobile-v3 .mobile-page-content > button { background: #5b45d4; color: white; }
+.mobile-v3 .mobile-page-content fieldset { border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+.mobile-v3 .mobile-attribute-checklist { flex-shrink: 0; }
+.mobile-v3 .world-screen { flex: 1; min-height: 0; position: relative; }
+.mobile-v3 .world-main { padding: 0 10px 10px; }
+.mobile-v3 .world-main > header { gap: 0.35rem; padding: 0.65rem 0; }
+.mobile-v3 .world-main > header span { font-size: 0.75rem; padding: 0.2rem 0.45rem; }
+.mobile-v3 .world-main > header button { font-size: 0.78rem; padding: 0.4rem; margin-left: auto; }
+.mobile-v3 .world-screen .gallery-sidebar[hidden] { display: none; }
+.mobile-v3 .world-screen .gallery-sidebar:not([hidden]) {
+	position: absolute;
+	inset: 0 auto 0 0;
+	z-index: 4;
+	width: min(320px, 90vw);
+	box-shadow: 14px 0 42px #12101c33;
+}
+.mobile-v3 .world-body { flex-direction: column; gap: 0.5rem; }
+.mobile-v3 .world-canvas { min-height: 0; min-width: 0; }
+.mobile-v3 .world-panel { position: static; flex: none; height: 45%; width: 100%; max-width: none; box-shadow: 0 -7px 30px #130d2c20; gap: 0.5rem; padding: 0.75rem; }
+.mobile-v3 .world-pictures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mobile-v3 .world-panel .world-pictures button { display: block; text-align: left; min-width: 0; }
+.mobile-v3 .world-panel button.world-zoom { background: #5b45d4; color: white; }
+@media (orientation: landscape) and (max-height: 510px) {
+	.mobile-v3 .world-body { flex-direction: row; }
+	.mobile-v3 .world-panel { height: 100%; width: 40%; }
+	.phone-tabs button, .mobile-v3 .mobile-home-footer button { flex-direction: row; font-size: 12px; }
+	.phone-tabs, .mobile-v3 .mobile-home-footer { padding-block: 2px; }
+}

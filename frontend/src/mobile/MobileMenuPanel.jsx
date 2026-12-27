@@ -44,7 +44,7 @@ import { MobileIcon } from './MobileIcon';
  * take their own `onLogout` from `MobileApp` for their own header's Quit
  * button - a different, non-redundant context, out of scope here.
  */
-export function MobileMenuPanel({ onClose, onHome, onGo, onSearch, onCamera, onFilm, onPublish }) {
+export function MobileMenuPanel({ onClose, onHome, onGo, onSearch, onCamera, onFilm, onPublish, journal, onSwitch, onLogout }) {
 	const { t } = useTranslation();
 	function item(action) {
 		return () => {
@@ -55,6 +55,11 @@ export function MobileMenuPanel({ onClose, onHome, onGo, onSearch, onCamera, onF
 
 	return (
 		<ul className="mobile-panel-list">
+			<li>
+				<button type="button" onClick={item(onSwitch)}>
+					<MobileIcon name="action" /> {t(journal ? 'journal.classic' : 'journal.preview')}
+				</button>
+			</li>
 			<li>
 				<button type="button" onClick={item(onHome)}>
 					<MobileIcon name="home" /> {t('mobile.home')}
@@ -90,6 +95,9 @@ export function MobileMenuPanel({ onClose, onHome, onGo, onSearch, onCamera, onF
 					<MobileIcon name="action" /> {t('mobile.publish')}
 				</button>
 			</li>
+			{journal && <li><button type="button" onClick={item(onLogout)}>
+				<MobileIcon name="power" /> {t('common.signOut')}
+			</button></li>}
 		</ul>
 	);
 }
