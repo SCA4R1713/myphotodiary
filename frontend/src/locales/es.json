@@ -316,6 +316,7 @@
     "add": "Añadir"
   },
   "mobile": {
+    "filmstrip": "Tira de miniaturas",
     "photo": "Foto",
     "discardChanges": "¿Descartar los cambios sin guardar?",
     "searchTab": "Búsqueda",

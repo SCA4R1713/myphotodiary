@@ -316,6 +316,7 @@
     "add": "Add"
   },
   "mobile": {
+    "filmstrip": "Filmstrip",
     "photo": "Photo",
     "discardChanges": "Discard unsaved changes?",
     "searchTab": "Search",

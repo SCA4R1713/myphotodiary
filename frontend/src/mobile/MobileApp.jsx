@@ -31,6 +31,7 @@ import { MobileIcon } from './MobileIcon';
 import { MobileImageViewer } from './MobileImageViewer';
 import { MobileMosaicView } from './MobileMosaicView';
 import { MobileComments } from './MobileComments';
+import { MobileFilmstrip } from './MobileFilmstrip';
 import { MobilePostIt } from './MobilePostIt';
 import { MobileSharePopup } from './MobileSharePopup';
 import { MobileRatingPopup } from './MobileRatingPopup';
@@ -103,12 +104,12 @@ export function MobileApp() {
 	return (
 		<div className={display.journal ? `mobile-v3 journal-shell${display.theme === 'dark' ? ' journal-dark' : ''}` : undefined}>
 			<MobileSession onlineCapture={!!account.onlineCapture} journal={display.journal}
-				dark={display.theme === 'dark'} change={change} />
+				stripVisible={display.stripVisible} dark={display.theme === 'dark'} change={change} />
 		</div>
 	);
 }
 
-function MobileSession({ onlineCapture, journal, dark, change }) {
+function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 	const { t } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
 	const [videoSharingAllowed, setVideoSharingAllowed] = useState(false);
@@ -448,6 +449,8 @@ function MobileSession({ onlineCapture, journal, dark, change }) {
 	}
 
 	const library = journal && viewMode === 'library';
+	const hasStrip = journal && viewMode === 'single' && currentIndex >= 0 && images.length > 1;
+	const stripAction = t(stripVisible ? 'journal.hideStrip' : 'journal.showStrip');
 	const tabs = journal && <MobileTabs active={activePage || (searchActive ? 'search' : 'gallery')} onSelect={selectTab} />;
 
 	if (journal && activePage === 'world') {
@@ -839,7 +842,7 @@ function MobileSession({ onlineCapture, journal, dark, change }) {
 				error={ratingError}
 			/>
 
-			<div className="mobile-home-main">
+			<div className={`mobile-home-main${hasStrip && controlsVisible ? ' phone-viewer' : ''}`}>
 				{/* The mosaic screen now reveals/hides this chrome the same way
 				    the single-image screen does - a double-tap
 				    (MobileMosaicView's own onDoubleTap, 09/09/2026, sharing
@@ -925,6 +928,9 @@ function MobileSession({ onlineCapture, journal, dark, change }) {
 					)}
 				</div>
 
+				{hasStrip && controlsVisible && stripVisible && (
+					<MobileFilmstrip images={images} currentIndex={currentIndex} onSelect={setCurrentId} />
+				)}
 				{library ? tabs : <footer className={`mobile-home-footer${controlsVisible ? ' visible' : ''}${activePanel ? ' shifted' : ''}`}>
 					{journal && <button type="button" onClick={showLibrary}>
 						<JournalIcon name="gallery" /> {t('nav.gallery')}
@@ -935,6 +941,15 @@ function MobileSession({ onlineCapture, journal, dark, change }) {
 					<button type="button" onClick={toggleShare}>
 						<MobileIcon name="share" /> {t('mobile.share')}
 					</button>
+					{hasStrip && (
+						<button type="button" className="phone-strip-toggle" aria-expanded={stripVisible}
+							aria-controls={stripVisible && controlsVisible ? 'phone-filmstrip' : undefined}
+							aria-label={stripAction} title={stripAction}
+							onClick={() => change({ stripVisible: !stripVisible })}>
+							<JournalIcon name="strip" />
+							<span aria-live="polite">{currentIndex + 1}/{images.length}</span>
+						</button>
+					)}
 					<button type="button" disabled={journal && !currentImage && !activeDirectory} onClick={() => {
 						if (journal) setError(null);
 						if (journal && viewMode === 'mosaic') setViewMode('single');

@@ -303,3 +303,16 @@ test('mobile search restores a zero rating, text and tags in the preview only wh
 	assert.match(classic, /mobile-attribute-checklist/);
 	assert.doesNotMatch(classic, /journal-tag-picker|phone-clear/);
 });
+
+test('mobile filmstrip bounds the thumbnail count and marks the active video without loading full media', async () => {
+	const { MobileFilmstrip } = await vite.ssrLoadModule('/src/mobile/MobileFilmstrip.jsx');
+	const images = Array.from({ length: 42000 }, (_, id) => ({
+		id, name: 'picture-' + id, mediaType: id === 35000 ? 'VIDEO' : 'IMAGE',
+		thumbnailUrl: '/thumb-' + id, webUrl: '/full-' + id, rating: 3,
+	}));
+	const html = renderToStaticMarkup(createElement(MobileFilmstrip, { images, currentIndex: 35000 }));
+	assert.ok((html.match(/<button/g) || []).length < 30);
+	assert.equal((html.match(/aria-current="true"/g) || []).length, 1);
+	assert.match(html, /aria-current="true"[^>]+picture-35000.*src="\/thumb-35000".*filmstrip-video-badge/);
+	assert.doesNotMatch(html, /\/full-|★/);
+});

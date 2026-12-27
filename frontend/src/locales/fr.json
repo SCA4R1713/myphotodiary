@@ -316,6 +316,7 @@
     "add": "Ajouter"
   },
   "mobile": {
+    "filmstrip": "Pellicule",
     "photo": "Photo",
     "discardChanges": "Abandonner les modifications non enregistrées ?",
     "searchTab": "Recherche",
