@@ -361,3 +361,34 @@ test('mobile transfer distinguishes batch position from file progress and stops 
 	assert.match(render(1), /photo.jpg.*max="3" value="1.25".*25 %.*<button/);
 	assert.doesNotMatch(render(2), /<button/);
 });
+
+test('mobile favorites store only ids per user and never write without a signed-in user', async t => {
+	const { readFavorites, saveFavorites, localDate, mobilePhoto } = await vite.ssrLoadModule('/src/mobile/mobileCollections.js');
+	const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+	t.after(() => {
+		if (original) Object.defineProperty(globalThis, 'localStorage', original);
+		else delete globalThis.localStorage;
+	});
+	const values = new Map();
+	Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+		getItem: key => values.get(key),
+		setItem: (key, value) => values.set(key, value),
+	} });
+	assert.equal(saveFavorites(null, new Set([99])), false);
+	assert.ok(saveFavorites('alice', new Set([7, 42])));
+	assert.deepEqual([...values.values()], ['[7,42]']);
+	assert.deepEqual([...readFavorites('alice')], [7, 42]);
+	assert.equal(readFavorites('bob').size, 0);
+	assert.equal(localDate(new Date(2024, 1, 29, 0, 5)), '2024-02-29');
+	assert.equal(mobilePhoto({ id: 8, mediaType: 'VIDEO' }).gridUrl, '/api/images/8/thumbnail');
+});
+
+test('the mobile gallery window stays bounded from the first to the last row', async () => {
+	const { gridWindow } = await vite.ssrLoadModule('/src/mobile/MobileLibrary.jsx');
+	for (const top of [-150, 800000, 1679200]) {
+		const range = gridWindow(42000, 3, 120, top, 800);
+		assert.ok(range.end - range.start <= 48);
+		assert.equal(range.paddingTop + (range.end - range.start) / 3 * 120 + range.paddingBottom, 1680000);
+	}
+	assert.equal(gridWindow(42000, 3, 120, 1679200, 800).end, 42000);
+});

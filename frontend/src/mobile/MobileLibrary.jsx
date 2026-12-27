@@ -35,30 +35,67 @@ export function MobileTabs({ active, onSelect }) {
 	);
 }
 
-// Limit the initial DOM even for a search spanning the entire collection.
-// Keep the rendered range with the scroll position while the viewer is open.
-const batchSize = 120;
+// Keep whole rows around the viewport. Padding represents unmounted rows,
+// so jumping through a long collection retains the native scroll range.
+export function gridWindow(count, columns, step, top, height) {
+	const startRow = Math.max(0, Math.min(Math.ceil(count / columns) - 1, Math.floor(top / step)) - 4);
+	const endRow = Math.max(startRow + 1, Math.ceil((top + height) / step) + 4);
+	return {
+		start: startRow * columns, end: Math.min(count, endRow * columns),
+		paddingTop: startRow * step, paddingBottom: Math.max(0, Math.ceil(count / columns) - endRow) * step,
+	};
+}
 
 export function MobileLibrary({ path, nodes, directory, images, currentId, search, loading, scroll,
-	onBack, onFolder, onOpen, onRate, onShare, onMosaic, onEdit }) {
+	collection, onCollection, favorites, onFavorite, onBack, onFolder, onOpen, onRate, onShare, onMosaic, onEdit }) {
 	const { t, i18n } = useTranslation();
 	const main = useRef(null);
-	const [limit, setLimit] = useState(() => scroll.current.limit || batchSize);
-	function trackScroll({ currentTarget }) {
-		const { scrollTop, scrollHeight, clientHeight } = currentTarget;
-		const next = limit < images.length && scrollHeight - scrollTop < clientHeight * 2 ? limit + batchSize : limit;
-		scroll.current = { top: scrollTop, limit: next };
-		if (next !== limit) setLimit(next);
-	}
+	const grid = useRef(null);
+	const [range, setRange] = useState({ start: 0, end: 120 });
 	useLayoutEffect(() => {
-		if (!loading && main.current) main.current.scrollTop = scroll.current.top;
-	}, [loading, scroll]);
+		const container = main.current;
+		if (!container) return;
+		const node = grid.current;
+		if (!node || images.length <= 120) {
+			setRange({ start: 0, end: 120 });
+			container.scrollTop = scroll.current.top;
+			return;
+		}
+		let columns, step;
+		function measure() {
+			const top = container.getBoundingClientRect().top - node.getBoundingClientRect().top;
+			const next = gridWindow(images.length, columns, step, top, container.clientHeight);
+			setRange(old => old.start === next.start && old.end === next.end && old.paddingTop === next.paddingTop
+				&& old.paddingBottom === next.paddingBottom ? old : next);
+		}
+		function layout(restore) {
+			const style = getComputedStyle(node);
+			const gap = parseFloat(style.columnGap);
+			columns = style.gridTemplateColumns.split(' ').length;
+			step = (node.clientWidth + gap) / columns;
+			// Establish the full scroll height before restoring a deep position.
+			if (restore) {
+				node.style.minHeight = (Math.ceil(images.length / columns) * step - gap) + 'px';
+				container.scrollTop = scroll.current.top;
+			}
+			measure();
+			node.style.minHeight = '';
+		}
+		layout(true);
+		const observer = new ResizeObserver(() => layout(false));
+		observer.observe(container);
+		container.addEventListener('scroll', measure);
+		return () => { observer.disconnect(); container.removeEventListener('scroll', measure); };
+	}, [loading, scroll, images.length]);
 	const label = (value) => folderLabel(value, i18n.language);
-	const title = search ? t('nav.search') : path ? label(path) : t('nav.gallery');
+	const title = collection ? t('mobile.' + collection.type) : search ? t('nav.search') : path ? label(path) : t('nav.gallery');
 	const parent = path.split('/').slice(0, -1).join('/');
 	if (loading) return <p className="phone-empty" role="status">{t('common.loading')}</p>;
 	return (
-		<main ref={main} className="phone-collection" onScroll={trackScroll}>
+		<main ref={main} className="phone-collection" onScroll={event => { scroll.current.top = event.currentTarget.scrollTop; }}>
+			{collection && <button type="button" className="phone-parent" onClick={onBack}>
+				<JournalIcon name="back" />{t('nav.gallery')}
+			</button>}
 			{path && !search && <button type="button" className="phone-parent" onClick={onBack}>
 				<JournalIcon name="back" />{parent ? label(parent) : t('journal.home')}
 			</button>}
@@ -67,6 +104,12 @@ export function MobileLibrary({ path, nodes, directory, images, currentId, searc
 				{!search && directory && <button type="button" aria-label={t('journal.editSequence')} onClick={onEdit}><JournalIcon name="edit" /></button>}
 				{(images.length > 0 || (!search && directory)) && <button type="button" aria-label={t('mobile.share')} onClick={onShare}><MobileIcon name="share" /></button>}
 			</div>
+			{!search && !path && onCollection && <div className="phone-collections">
+				<button type="button" onClick={() => onCollection('favorites')}><span aria-hidden="true">♥</span>{t('mobile.favorites')}</button>
+				<button type="button" onClick={() => onCollection('memories')}><JournalIcon name="memories" />{t('mobile.memories')}</button>
+			</div>}
+			{collection && <p>{collection.type === 'favorites' ? t('mobile.personal') :
+				new Date(collection.date + 'T12:00:00').toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' })}</p>}
 			{!search && directory?.description && <p>{directory.description}</p>}
 			{!search && nodes.length > 0 && <FolderTiles parent={path} nodes={nodes} onSelect={onFolder} />}
 			{images.length > 0 ? (
@@ -75,14 +118,19 @@ export function MobileLibrary({ path, nodes, directory, images, currentId, searc
 						<h2>{t('journal.count', { count: images.length })}</h2>
 						<button type="button" onClick={onMosaic}><JournalIcon name="strip" />{t('journal.grid')}</button>
 					</div>
-					<div className="phone-photos">
-						{images.slice(0, limit).map(image => (
+					<div ref={grid} className="phone-photos" style={{ paddingTop: range.paddingTop, paddingBottom: range.paddingBottom }}>
+						{images.slice(range.start, range.end).map(image => (
 							<div key={image.id} className="phone-picture">
 								<button type="button" className="phone-open" onClick={() => onOpen(image.id)}
 									aria-label={image.description || image.name} aria-current={image.id === currentId}>
 									<Thumbnail src={image.gridUrl || image.thumbnailUrl} fallback={image.thumbnailUrl} />
 									{image.mediaType === 'VIDEO' && <span className="filmstrip-video-badge" />}
 								</button>
+								{collection?.type === 'memories' && <span className="phone-year">{image.captureDate?.slice(0, 4)}</span>}
+								{favorites && <button type="button" className="phone-fav" aria-pressed={favorites.has(image.id)}
+									aria-label={t('mobile.favorites') + ' · ' + image.name} onClick={() => onFavorite(image.id)}>
+									<span>{favorites.has(image.id) ? '♥' : '♡'}</span>
+								</button>}
 								<button type="button" className="phone-rate" onClick={() => onRate(image.id)}
 									aria-label={t('mobile.rateImage') + ' · ' + image.name}>
 									<span>{image.rating >= 0 ? '★ ' + (image.rating + 1) : '☆'}</span>
@@ -91,7 +139,7 @@ export function MobileLibrary({ path, nodes, directory, images, currentId, searc
 						))}
 					</div>
 				</>
-			) : (search || !nodes.length) && <p className="phone-empty">{t(search ? 'imageViewer.noMatches' : 'mobile.noPicturesYet')}</p>}
+			) : (search || !nodes.length) && <p className="phone-empty">{t(collection ? (collection.type === 'favorites' ? 'mobile.noFavorites' : 'mobile.noMemories') : search ? 'imageViewer.noMatches' : 'mobile.noPicturesYet')}</p>}
 		</main>
 	);
 }

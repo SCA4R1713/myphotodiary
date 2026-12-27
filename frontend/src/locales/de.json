@@ -316,6 +316,17 @@
     "add": "Hinzufügen"
   },
   "mobile": {
+    "favorites": "Favoriten",
+    "memories": "An diesem Tag",
+    "personal": "Persönliche Favoriten auf diesem Gerät",
+    "noFavorites": "Tippe auf das Herz eines Fotos, um es hier zu sehen.",
+    "noMemories": "Keine Erinnerungen an diesem Tag in früheren Jahren.",
+    "temporaryFavorites": "Favoriten sind vorübergehend. Lokaler Speicher ist nicht verfügbar.",
+    "install": "Zum Startbildschirm",
+    "installed": "Die App ist bereits installiert.",
+    "https": "Diese Adresse nutzt HTTP. Für die vollständige Installation ist HTTPS erforderlich. Eine Verknüpfung ist eventuell verfügbar.",
+    "appleHelp": "Tippe auf Teilen und dann auf Zum Home-Bildschirm. Aktiviere die Web-App, falls angeboten, und tippe auf Hinzufügen.",
+    "androidHelp": "Wähle im Menü ⋮ Zum Startbildschirm hinzufügen oder Installieren und bestätige.",
     "removeFile": "{{name}} aus der Auswahl entfernen",
     "processing": "Verarbeitung auf dem Server…",
     "addFiles": "Dateien hinzufügen",

@@ -316,6 +316,17 @@
     "add": "Add"
   },
   "mobile": {
+    "favorites": "Favorites",
+    "memories": "On this day",
+    "personal": "Personal favorites on this device",
+    "noFavorites": "Tap the heart on a photo to find it here.",
+    "noMemories": "No memories on this date in previous years.",
+    "temporaryFavorites": "Favorites are temporary. Local storage is unavailable.",
+    "install": "Add to Home Screen",
+    "installed": "You are already using the installed app.",
+    "https": "This address uses HTTP. Use HTTPS for full installation. A shortcut may be available.",
+    "appleHelp": "Tap Share, then Add to Home Screen. Enable Open as Web App if offered and tap Add.",
+    "androidHelp": "In the ⋮ menu, choose Add to Home screen or Install, then confirm.",
     "removeFile": "Remove {{name}} from selection",
     "processing": "Processing on the server…",
     "addFiles": "Add files",

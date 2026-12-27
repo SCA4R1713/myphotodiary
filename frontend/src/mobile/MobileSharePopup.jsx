@@ -61,9 +61,9 @@ export function MobileSharePopup({ open, onClose, onShareImage, onShareSequence,
 				<button type="button" onClick={onShareImage} disabled={!canShareImage || busy}>
 					<MobileIcon name="share" /> {t('mobile.shareCurrentImage')}
 				</button>
-				<button type="button" onClick={onShareSequence} disabled={!canShareSequence || busy}>
+				{onShareSequence && <button type="button" onClick={onShareSequence} disabled={!canShareSequence || busy}>
 					<MobileIcon name="share" /> {sequenceLabel ?? t('mobile.shareCurrentSequence')}
-				</button>
+				</button>}
 				{onShareStarred && (
 					<button type="button" onClick={onShareStarred} disabled={!canShareStarred || busy}>
 						<MobileIcon name="share" /> {t('mobile.shareStarredImages')}

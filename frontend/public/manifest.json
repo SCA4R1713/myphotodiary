@@ -3,6 +3,7 @@
   "name": "myPhotoDiary",
   "short_name": "myPhotoDiary",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#191919",
   "theme_color": "#000000",

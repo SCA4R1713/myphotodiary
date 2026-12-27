@@ -25,6 +25,8 @@ import { copyTextToClipboard } from '../clipboard';
 import { JournalBrand, JournalIcon } from '../gallery/JournalNav';
 import { WorldMap } from '../gallery/WorldMap';
 import { readPreferences, rememberPreferences } from '../gallery/journalSession';
+import { MobileInstall } from './MobileInstall';
+import { collectionPhotos, localDate, mobilePhoto, readFavorites, saveFavorites } from './mobileCollections';
 import { MobileLibrary, MobileTabs } from './MobileLibrary';
 import './mobileJournal.css';
 import { MobileIcon } from './MobileIcon';
@@ -103,13 +105,13 @@ export function MobileApp() {
 	}
 	return (
 		<div className={display.journal ? `mobile-v3 journal-shell${display.theme === 'dark' ? ' journal-dark' : ''}` : undefined}>
-			<MobileSession onlineCapture={!!account.onlineCapture} journal={display.journal}
+			<MobileSession user={account.userName} onlineCapture={!!account.onlineCapture} journal={display.journal}
 				stripVisible={display.stripVisible} dark={display.theme === 'dark'} change={change} />
 		</div>
 	);
 }
 
-function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
+function MobileSession({ user, onlineCapture, journal, dark, stripVisible, change }) {
 	const { t } = useTranslation();
 	// Whether share links may include videos (app-wide setting, 14/10/2026).
 	const [videoSharingAllowed, setVideoSharingAllowed] = useState(false);
@@ -139,6 +141,9 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 	// desktop's SearchScreen, since search results can span many sequences;
 	// `browsedDirectory` (from ordinary navigation) already knows its own
 	// directory directly and doesn't need that resolution.
+	const [installOpen, setInstallOpen] = useState(false);
+	const [favorites, setFavorites] = useState(() => readFavorites(user));
+	const [collection, setCollection] = useState(null);
 	const [searchActive, setSearchActive] = useState(false);
 	// The criteria of the search currently being browsed - what "Share
 	// search result" re-submits for the server to freeze (04/10/2026).
@@ -296,6 +301,7 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 				]);
 				if (request !== requestId.current) return;
 				libraryScroll.current = { top: 0 };
+				setCollection(null);
 				setSearchActive(false);
 				setCurrentPath(path);
 				setBrowsedDirectory(resolved);
@@ -351,31 +357,26 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 
 	async function handleSearch(filters) {
 		const request = ++searchRequest.current;
-		// Real bug found live (03/09/2026): a single, unpaged request left
-		// `pageSize` unset, which the backend then defaults to the signed-in
-		// user's own `maxQueryLength` setting (10 by default) - any match
-		// past that silently never made it into `images` at all, not a
-		// pagination gap the user could scroll past. MobileSearchPage's own
-		// doc comment about a deliberate "one-shot query, no infinite
-		// scroll" describes not re-fetching more *while browsing* (unlike
-		// desktop's SearchScreen) - it was never meant to mean "only ever
-		// show the first page's worth of matches". Fetches every page up
-		// front instead, in large batches (100 at a time, an explicit
-		// pageSize override - same mechanism desktop's own SearchScreen
-		// uses for its own paging) to keep the round-trip count low
-		// regardless of how small the user's real maxQueryLength happens to
-		// be, then hands the *complete* result to `images` as before - the
-		// one-shot "whole list handed over at once" model is unchanged,
-		// only what counts as "complete" is fixed.
-		let page = 0;
-		let allImages = [];
-		while (true) {
-			const result = await searchApi.search({ ...filters, page, pageSize: 100 });
-			if (request !== searchRequest.current) return;
-			allImages = allImages.concat(result.images);
-			if (!result.hasMore) break;
-			page += 1;
+		let allImages;
+		if (journal) {
+			try {
+				const compact = await searchApi.search({ ...filters, mobile: true });
+				if (Array.isArray(compact)) allImages = compact.map(mobilePhoto);
+			} catch (err) {
+				if (err.status !== 404) throw err;
+			}
 		}
+		// Classic and older servers still use the paginated search endpoint.
+		if (!allImages) {
+			allImages = [];
+			for (let page = 0; request === searchRequest.current; page++) {
+				const result = await searchApi.search({ ...filters, page, pageSize: 100 });
+				allImages.push(...result.images);
+				if (!result.hasMore) break;
+			}
+		}
+		if (request !== searchRequest.current) return;
+		setCollection(null);
 		requestId.current++;
 		setLoading(false);
 		libraryScroll.current = { top: 0 };
@@ -426,6 +427,41 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 		navigateTo(importResponse.directory.path, { path: importResponse.directory.path, indexed: true, imageCount: 1 });
 	}
 
+	function toggleFavorite(id) {
+		const next = new Set(favorites);
+		if (next.has(id)) next.delete(id);
+		else next.add(id);
+		setFavorites(next);
+		if (!saveFavorites(user, next)) setError(t('mobile.temporaryFavorites'));
+		if (collection?.type === 'favorites' && !next.has(id)) {
+			const remaining = images.filter(item => item.id !== id);
+			setImages(remaining);
+			if (currentId === id) setCurrentId(remaining[Math.min(currentIndex, remaining.length - 1)]?.id ?? null);
+			if (!remaining.length) showLibrary();
+		}
+	}
+
+	async function openCollection(type) {
+		const request = ++requestId.current;
+		const date = localDate();
+		setLoading(true);
+		setError(null);
+		try {
+			const items = await collectionPhotos(type, favorites, date);
+			if (request !== requestId.current) return;
+			libraryScroll.current = { top: 0 };
+			setCollection({ type, date });
+			setSearchActive(true);
+			setSearchResultDirectory(null);
+			setImages(items);
+			setCurrentId(items[0]?.id ?? null);
+		} catch (err) {
+			if (request === requestId.current) reportError(err);
+		} finally {
+			if (request === requestId.current) setLoading(false);
+		}
+	}
+
 	function showLibrary() {
 		setActivePage(null);
 		setActivePanel(null);
@@ -451,7 +487,7 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 	const library = journal && viewMode === 'library';
 	const hasStrip = journal && viewMode === 'single' && currentIndex >= 0 && images.length > 1;
 	const stripAction = t(stripVisible ? 'journal.hideStrip' : 'journal.showStrip');
-	const tabs = journal && <MobileTabs active={activePage || (searchActive ? 'search' : 'gallery')} onSelect={selectTab} />;
+	const tabs = journal && <MobileTabs active={activePage || (searchActive && !collection ? 'search' : 'gallery')} onSelect={selectTab} />;
 
 	if (journal && activePage === 'world') {
 		return <div className="phone-tab-page">
@@ -639,7 +675,7 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 	// was cut at the app-wide maximum, the popup stays open with the warning
 	// even after the phone's share sheet, so the sharer actually sees it.
 	function handleShareSearchResult() {
-		if (!lastSearchFilters) return;
+		if (collection || !lastSearchFilters) return;
 		shareFrozenList(() => shareApi.shareSearch(lastSearchFilters));
 	}
 
@@ -788,7 +824,10 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 			return;
 		}
 		setCurrentId(id);
-		if (journal) setViewMode('single');
+		if (journal) {
+							if (collection) navigateTo(currentPath, null);
+							setViewMode('single');
+						}
 	}
 
 	return (
@@ -807,11 +846,14 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 			<MobileSlidePanel open={activePanel === 'menu'}>
 				<MobileMenuPanel
 					journal={journal}
+					onInstall={() => setInstallOpen(true)}
 					onLogout={logout}
 					onSwitch={() => {
 						change({ journal: !journal });
-						if (journal) setViewMode('single');
-						else showLibrary();
+						if (journal) {
+							if (collection) navigateTo(currentPath, null);
+							setViewMode('single');
+						} else showLibrary();
 					}}
 					onClose={() => setActivePanel(null)}
 					onHome={journal ? goHome : () => setActivePage(null)}
@@ -823,14 +865,15 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 				/>
 			</MobileSlidePanel>
 
+			{journal && installOpen && <MobileInstall onClose={() => setInstallOpen(false)} />}
 			<MobileSharePopup
 				open={sharePopupOpen}
 				onClose={() => setSharePopupOpen(false)}
 				onShareImage={handleShareImage}
-				onShareSequence={searchActive ? handleShareSearchResult : handleShareSequence}
+				onShareSequence={collection ? undefined : searchActive ? handleShareSearchResult : handleShareSequence}
 				sequenceLabel={searchActive ? t('mobile.shareSearchResult') : undefined}
 				canShareImage={currentImage != null && (currentImage.mediaType !== 'VIDEO' || videoSharingAllowed)}
-				canShareSequence={searchActive ? images.length > 0 && lastSearchFilters != null : activeDirectory != null}
+				canShareSequence={collection ? false : searchActive ? images.length > 0 && lastSearchFilters != null : activeDirectory != null}
 				onShareStarred={searchActive ? undefined : handleShareStarred}
 				canShareStarred={activeDirectory != null && images.some((img) => img.rating > -1 && (img.mediaType !== 'VIDEO' || videoSharingAllowed))}
 				busy={shareBusy}
@@ -862,6 +905,12 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 					{journal ? (
 						<>
 							<JournalBrand onHome={goHome} />
+							{viewMode === 'single' && currentImage && (
+								<button type="button" className="phone-heart" aria-label={t('mobile.favorites')}
+									aria-pressed={favorites.has(currentId)} onClick={() => toggleFavorite(currentId)}>
+									{favorites.has(currentId) ? '♥' : '♡'}
+								</button>
+							)}
 							<button type="button" aria-label={t(dark ? 'journal.light' : 'journal.dark')}
 								onClick={() => change({ theme: dark ? 'light' : 'dark' })}>
 								<JournalIcon name={dark ? 'sun' : 'moon'} />
@@ -886,8 +935,9 @@ function MobileSession({ onlineCapture, journal, dark, stripVisible, change }) {
 					{library ? (
 						<MobileLibrary key={searchActive ? 'results' : '/' + currentPath} path={currentPath}
 							nodes={subdirectories} directory={browsedDirectory} images={images} currentId={currentId}
+							collection={collection} onCollection={openCollection} favorites={favorites} onFavorite={toggleFavorite}
 							search={searchActive} loading={loading} scroll={libraryScroll}
-							onBack={cdParent} onFolder={node => navigateTo(node.path, node)}
+							onBack={collection ? goHome : cdParent} onFolder={node => navigateTo(node.path, node)}
 							onOpen={id => { setCurrentId(id); setViewMode('single'); }}
 							onRate={handleMosaicRate} onShare={toggleShare} onMosaic={() => setViewMode('mosaic')}
 							onEdit={() => setActivePage('dirEdit')} />

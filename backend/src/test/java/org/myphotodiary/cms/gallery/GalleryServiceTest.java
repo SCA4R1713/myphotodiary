@@ -119,6 +119,20 @@ class GalleryServiceTest {
 	}
 
 	@Test
+	void mobileMemoriesMatchPriorYearsAndSelectionPreservesOrder() {
+		Directory dir = directoryRepository.findById(directoryId).orElseThrow();
+		var day = java.time.LocalDate.of(2028, 2, 29);
+		var old = imageRepository.save(new Image("old.jpg", dir, day.minusYears(8).atTime(23, 59)));
+		var recent = imageRepository.save(new Image("recent.jpg", dir, day.minusYears(4).atStartOfDay()));
+		imageRepository.save(new Image("current.jpg", dir, day.atStartOfDay()));
+		imageRepository.save(new Image("other.jpg", dir, day.minusYears(1).atStartOfDay()));
+		imageRepository.save(new Image("undated.jpg", dir, null));
+		assertThat(galleryService.memories(auth, day)).extracting("id").containsExactly(recent.getId(), old.getId());
+		assertThat(galleryService.selection(auth, List.of(old.getId(), -1L, recent.getId(), old.getId())))
+				.extracting("id").containsExactly(old.getId(), recent.getId());
+	}
+
+	@Test
 	void photoMapGroupsFallbacksWithoutOverridingGpsOrIncludingVideos() {
 		Directory dir = directoryRepository.findById(directoryId).orElseThrow();
 		var gps = new Image("gps.jpg", dir, LocalDateTime.now(), MediaType.IMAGE);
@@ -152,6 +166,10 @@ class GalleryServiceTest {
 		hiddenAlbum.setLatitude(48.0);
 		hiddenAlbum.setLongitude(2.0);
 		assertThat(galleryService.photoMap(auth)).containsKey(restricted.path());
+		assertThat(galleryService.selection(reader, List.of(hidden.id(), visible.id()))).extracting("id").containsExactly(visible.id());
+		var anniversary = java.time.LocalDate.of(2024, 6, 12);
+		imageRepository.findById(hidden.id()).orElseThrow().setCaptureDate(anniversary.minusYears(1).atStartOfDay());
+		assertThat(galleryService.memories(reader, anniversary)).extracting("id").doesNotContain(hidden.id());
 		assertThat(galleryService.photoMap(reader)).doesNotContainKey(restricted.path());
 		assertThat(galleryService.directoryCovers(reader, "2026/08")).doesNotContainKey(restricted.path());
 		assertThat(galleryService.directoryCovers(reader, "2026")).containsEntry("2026/08", visible.gridUrl());

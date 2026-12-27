@@ -316,6 +316,17 @@
     "add": "Ajouter"
   },
   "mobile": {
+    "favorites": "Favoris",
+    "memories": "Ce jour-là",
+    "personal": "Favoris personnels sur cet appareil",
+    "noFavorites": "Touchez le cœur sur une photo pour la retrouver ici.",
+    "noMemories": "Aucun souvenir à cette date dans les années précédentes.",
+    "temporaryFavorites": "Favoris temporaires. Le stockage local est indisponible.",
+    "install": "Installer sur l’écran d’accueil",
+    "installed": "Vous utilisez déjà l’application installée.",
+    "https": "Cette adresse utilise HTTP. Pour une installation complète, utilisez le site en HTTPS. Un raccourci peut être proposé.",
+    "appleHelp": "Touchez Partager, puis Sur l’écran d’accueil. Activez le mode app web si proposé et touchez Ajouter.",
+    "androidHelp": "Dans le menu ⋮, choisissez Ajouter à l’écran d’accueil ou Installer, puis confirmez.",
     "removeFile": "Retirer {{name}} de la sélection",
     "processing": "Traitement par le serveur…",
     "addFiles": "Ajouter des fichiers",

@@ -24,6 +24,7 @@ import org.myphotodiary.cms.gallery.dto.CreateDirectoryRequest;
 import org.myphotodiary.cms.gallery.dto.CropImageRequest;
 import org.myphotodiary.cms.gallery.dto.DirectoryResponse;
 import org.myphotodiary.cms.gallery.dto.ImageResponse;
+import org.myphotodiary.cms.gallery.dto.MobilePhoto;
 import org.myphotodiary.cms.gallery.dto.ImageSearchResponse;
 import org.myphotodiary.cms.gallery.dto.MapLocation;
 import org.myphotodiary.cms.gallery.dto.TransformImageRequest;
@@ -69,6 +70,31 @@ public class GalleryController {
 		this.galleryService = galleryService;
 		this.storageService = storageService;
 		this.userRepository = userRepository;
+	}
+
+	@GetMapping("/api/mobile/memories")
+	public ResponseEntity<List<MobilePhoto>> memories(Authentication authentication, @RequestParam LocalDate date) {
+		return mobilePhotos(galleryService.memories(authentication, date));
+	}
+
+	@GetMapping("/api/mobile/selection")
+	public ResponseEntity<List<MobilePhoto>> selection(Authentication authentication, @RequestParam List<Long> ids) {
+		return mobilePhotos(galleryService.selection(authentication, ids));
+	}
+
+	// Run the existing search once for the mobile filmstrip instead of re-scanning the library per page.
+	@GetMapping("/api/mobile/search")
+	public ResponseEntity<List<MobilePhoto>> mobileSearch(Authentication authentication,
+			@RequestParam(required = false) List<String> attribute, @RequestParam(required = false) Integer minRating,
+			@RequestParam(required = false) LocalDate fromDate, @RequestParam(required = false) LocalDate toDate,
+			@RequestParam(required = false) String text, @RequestParam(required = false) String mediaType,
+			@RequestParam(required = false) String group) {
+		return mobilePhotos(galleryService.searchMatches(authentication, attribute, minRating, fromDate, toDate,
+				text, parseMediaType(mediaType), group).stream().map(MobilePhoto::from).toList());
+	}
+
+	private ResponseEntity<List<MobilePhoto>> mobilePhotos(List<MobilePhoto> photos) {
+		return ResponseEntity.ok().header("Cache-Control", "private, no-store").body(photos);
 	}
 
 	@GetMapping("/api/photo-map")

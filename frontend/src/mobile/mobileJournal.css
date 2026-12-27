@@ -414,3 +414,18 @@
 	.phone-import footer { position: static; }
 	.mobile-v3 .phone-transfer { padding: 14px; }
 }
+
+.phone-collections { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+.mobile-v3 .phone-collections button { background: var(--tint); color: var(--violet); padding: 14px 5px; }
+.phone-collections span { font-size: 20px; }
+.mobile-v3 .phone-fav { position: absolute; left: 0; top: 0; padding: 5px; align-items: flex-start; justify-content: flex-start; }
+.phone-fav span { background: #101021b8; color: white; border-radius: 50%; width: 26px; font-size: 18px; line-height: 26px; text-align: center; }
+.phone-fav[aria-pressed=true] span { background: #6142ce; }
+.mobile-v3 .mobile-home-header button.phone-heart { font-size: 26px; margin-left: auto; }
+.mobile-v3 .mobile-home-header button.phone-heart[aria-pressed=true] { color: #bda9ff; }
+.phone-year { position: absolute; left: 5px; bottom: 6px; background: #101021b8; color: white; font-size: 11px; padding: 3px 5px; border-radius: 8px; pointer-events: none; }
+.phone-photos { overflow-anchor: none; }
+.mobile-v3 .phone-install { text-align: left; }
+.phone-install header { display: flex; align-items: center; margin-bottom: 14px; }
+.mobile-v3 .phone-install header button { margin: 0 0 0 auto; width: 44px; font-size: 22px; }
+.phone-install .phone-notice { background: var(--tint); color: var(--violet); padding: 12px; border-radius: 12px; }

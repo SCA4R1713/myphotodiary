@@ -31,6 +31,7 @@ import org.myphotodiary.cms.gallery.dto.CreateDirectoryRequest;
 import org.myphotodiary.cms.gallery.dto.CropImageRequest;
 import org.myphotodiary.cms.gallery.dto.DirectoryResponse;
 import org.myphotodiary.cms.gallery.dto.ImageResponse;
+import org.myphotodiary.cms.gallery.dto.MobilePhoto;
 import org.myphotodiary.cms.gallery.dto.ImageSearchResponse;
 import org.myphotodiary.cms.gallery.dto.MapLocation;
 import org.myphotodiary.cms.gallery.dto.MapPhoto;
@@ -130,6 +131,26 @@ public class GalleryService {
 		Directory directory = requireDirectory(directoryId);
 		authorizationService.checkAuthorization(authentication, directory.getGroup(), Action.BROWSE);
 		return imageRepository.findSequenceInDisplayOrder(directoryId).stream().map(ImageResponse::from).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public List<MobilePhoto> memories(Authentication authentication, LocalDate date) {
+		Set<String> groups = authorizationService.readableGroupNames(authentication);
+		if (groups != null && groups.isEmpty()) return List.of();
+		return imageRepository.findMemories(groups == null, groups == null ? Set.of("") : groups,
+				date.withDayOfYear(1).atStartOfDay(), date.getMonthValue(), date.getDayOfMonth())
+				.stream().map(MobilePhoto::from).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public List<MobilePhoto> selection(Authentication authentication, List<Long> ids) {
+		if (ids.size() > 200) throw new IllegalArgumentException("At most 200 ids");
+		Set<String> groups = authorizationService.readableGroupNames(authentication);
+		if (ids.isEmpty() || (groups != null && groups.isEmpty())) return List.of();
+		Map<Long, MobilePhoto> readable = new LinkedHashMap<>();
+		imageRepository.findReadableSelection(groups == null, groups == null ? Set.of("") : groups, ids)
+				.forEach(image -> readable.put(image.getId(), MobilePhoto.from(image)));
+		return ids.stream().distinct().map(readable::get).filter(java.util.Objects::nonNull).toList();
 	}
 
 	@Transactional(readOnly = true)

@@ -316,6 +316,17 @@
     "add": "Añadir"
   },
   "mobile": {
+    "favorites": "Favoritos",
+    "memories": "Tal día como hoy",
+    "personal": "Favoritos personales en este dispositivo",
+    "noFavorites": "Toca el corazón de una foto para verla aquí.",
+    "noMemories": "No hay recuerdos de este día en años anteriores.",
+    "temporaryFavorites": "Favoritos temporales. El almacenamiento local no está disponible.",
+    "install": "Añadir a la pantalla de inicio",
+    "installed": "Ya estás usando la aplicación instalada.",
+    "https": "Esta dirección usa HTTP. Para la instalación completa usa HTTPS. Puede haber un acceso directo.",
+    "appleHelp": "Toca Compartir y Añadir a la pantalla de inicio. Activa la app web si aparece y toca Añadir.",
+    "androidHelp": "En el menú ⋮, elige Añadir a la pantalla de inicio o Instalar y confirma.",
     "removeFile": "Quitar {{name}} de la selección",
     "processing": "Procesando en el servidor…",
     "addFiles": "Añadir archivos",

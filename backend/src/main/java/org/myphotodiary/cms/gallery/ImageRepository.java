@@ -27,6 +27,22 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ImageRepository extends JpaRepository<Image, Long> {
+	@Query("""
+			select i from Image i join fetch i.directory d
+			where (:admin = true or d.group.groupName in :groups)
+			and i.captureDate < :before and month(i.captureDate) = :month and day(i.captureDate) = :day
+			order by i.captureDate desc, i.id
+			""")
+	List<Image> findMemories(@Param("admin") boolean admin, @Param("groups") Set<String> groups,
+			@Param("before") java.time.LocalDateTime before, @Param("month") int month, @Param("day") int day);
+
+	@Query("""
+			select i from Image i join fetch i.directory d
+			where (:admin = true or d.group.groupName in :groups) and i.id in :ids
+			""")
+	List<Image> findReadableSelection(@Param("admin") boolean admin, @Param("groups") Set<String> groups,
+			@Param("ids") List<Long> ids);
+
 	// Only the map fields. Filter permissions before grouping, including for
 	// albums that expose their position only through the sequence fallback.
 	@Query("""

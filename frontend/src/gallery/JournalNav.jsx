@@ -17,6 +17,7 @@
 import { useTranslation } from 'react-i18next';
 
 const shapes = {
+	memories: 'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2',
 	gallery: 'M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.1',
 	search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',
 	admin: 'M5 3v9m0 5v4M2 14h6m4-11v3m0 5v10M9 8h6m4-5v11m0 5v2m-3-5h6',
